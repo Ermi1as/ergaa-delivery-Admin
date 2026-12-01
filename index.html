@@ -632,12 +632,14 @@
   <div id="toast" class="toast"></div>
 
   <script>
+
     // =========================================================================
-    // SHARED PLATFORM CONFIG (Matches Customer & Provider Apps)
+    // ATOMIC SUPABASE SYNC ENGINE (Per-Order Rows + PATCH/POST + Diagnostics)
     // =========================================================================
     const SUPABASE_URL = 'https://uyygiyblgmkmiuqszfen.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_rUhThrNnTqf5DCqrQuXh3Q_ZZPLwIVv';
     const CLOUD_TABLE = 'galmee_user_data';
+    const ORDER_PREFIX = 'ergaa_ord:';
     const ORDERS_FEED_KEY = 'ergaa_orders_feed';
     const CATALOG_FEED_KEY = 'ergaa_catalog_feed';
 
@@ -647,6 +649,102 @@
       publicKey: 'N6MGaCfwC5sZuPc7x',
       privateKey: 'FPOwSdssLbQBvJOozl7as'
     };
+
+    let lastSyncError = '';
+
+    function sbHeaders(extra = {}) {
+      return Object.assign({
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      }, extra);
+    }
+
+    async function cloudGetRow(rowKey) {
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}&select=payload,updated_at`;
+      const res = await fetch(url, { method: 'GET', headers: sbHeaders(), cache: 'no-store' });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+      }
+      const rows = await res.json();
+      return Array.isArray(rows) && rows[0] ? rows[0].payload : null;
+    }
+
+    async function cloudUpsertRow(rowKey, payloadObj) {
+      const nowIso = new Date().toISOString();
+      // Step 1: Try PATCH (updates existing row without requiring UNIQUE constraint)
+      const patchUrl = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}`;
+      const patchRes = await fetch(patchUrl, {
+        method: 'PATCH',
+        headers: sbHeaders({ 'Prefer': 'return=representation' }),
+        body: JSON.stringify({ payload: payloadObj, updated_at: nowIso })
+      });
+      if (patchRes.ok) {
+        const updated = await patchRes.json().catch(() => []);
+        if (Array.isArray(updated) && updated.length > 0) return updated[0];
+      }
+
+      // Step 2: Insert new row via POST
+      const postUrl = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}`;
+      const postRes = await fetch(postUrl, {
+        method: 'POST',
+        headers: sbHeaders({ 'Prefer': 'return=representation' }),
+        body: JSON.stringify([{ user_email: rowKey, payload: payloadObj, updated_at: nowIso }])
+      });
+      if (!postRes.ok) {
+        const txt = await postRes.text().catch(() => '');
+        throw new Error(`HTTP ${postRes.status} ${txt.slice(0, 80)}`);
+      }
+      return await postRes.json().catch(() => null);
+    }
+
+    async function cloudDeleteRow(rowKey) {
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}`;
+      const res = await fetch(url, { method: 'DELETE', headers: sbHeaders() });
+      if (!res.ok) throw new Error(`DELETE HTTP ${res.status}`);
+    }
+
+    async function cloudFetchAllOrders() {
+      // Query all atomic order rows: user_email LIKE 'ergaa_ord:%'
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=like.${encodeURIComponent(ORDER_PREFIX + '*')}&select=user_email,payload,updated_at&order=updated_at.desc&limit=250`;
+      const res = await fetch(url, { method: 'GET', headers: sbHeaders(), cache: 'no-store' });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+      }
+      const rows = await res.json();
+      const map = new Map();
+      if (Array.isArray(rows)) {
+        rows.forEach(r => {
+          if (r && r.payload && r.payload.id) {
+            const existing = map.get(r.payload.id);
+            if (!existing || (r.payload.updatedAt || 0) >= (existing.updatedAt || 0)) {
+              map.set(r.payload.id, r.payload);
+            }
+          }
+        });
+      }
+      // Also merge legacy ergaa_orders_feed if present
+      const legacy = await cloudGetRow(ORDERS_FEED_KEY).catch(() => null);
+      if (legacy && Array.isArray(legacy.orders)) {
+        legacy.orders.forEach(o => {
+          if (o && o.id) {
+            const existing = map.get(o.id);
+            if (!existing || (o.updatedAt || 0) > (existing.updatedAt || 0)) {
+              map.set(o.id, o);
+            }
+          }
+        });
+      }
+      return Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    async function cloudSaveSingleOrder(orderObj) {
+      if (!orderObj || !orderObj.id) return;
+      orderObj.updatedAt = Date.now();
+      await cloudUpsertRow(ORDER_PREFIX + orderObj.id, orderObj);
+    }
 
     const DEFAULT_CATALOG = [
       {
@@ -842,15 +940,13 @@
       if (!state.admin) return;
       const chip = document.getElementById('cloudSyncChip');
       try {
-        const [feedPayload, catalogPayload, allRows] = await Promise.all([
-          cloudGetRow(ORDERS_FEED_KEY).catch(() => null),
+        const [allOrders, catalogPayload, allRows] = await Promise.all([
+          cloudFetchAllOrders(),
           cloudGetRow(CATALOG_FEED_KEY).catch(() => null),
           cloudListAllRows().catch(() => [])
         ]);
 
-        if (feedPayload && Array.isArray(feedPayload.orders)) {
-          state.orders = feedPayload.orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        }
+        state.orders = allOrders;
         if (catalogPayload && Array.isArray(catalogPayload.stores) && catalogPayload.stores.length) {
           state.catalog = catalogPayload.stores;
         }
@@ -858,16 +954,27 @@
           state.dbRows = allRows;
         }
 
+        lastSyncError = '';
         saveLocal();
         renderKpis();
         renderAdminOrders();
         renderCatalogAdmin();
         renderDbRows();
 
-        if (chip) chip.textContent = 'Live Synced';
-        if (!silent) showToast('Synced orders & catalog with cloud');
-      } catch (_) {
-        if (chip) chip.textContent = 'Offline Mode';
+        if (chip) {
+          chip.textContent = 'Live Synced';
+          chip.style.background = 'rgba(16, 185, 129, 0.2)';
+          chip.style.color = '#6ee7b7';
+        }
+        if (!silent) showToast(`Synced (${allOrders.length} orders, ${allRows.length} cloud rows)`);
+      } catch (err) {
+        lastSyncError = err && err.message ? err.message : 'Network error';
+        if (chip) {
+          chip.textContent = 'Offline Mode';
+          chip.style.background = 'rgba(244, 63, 94, 0.25)';
+          chip.style.color = '#fda4af';
+        }
+        if (!silent) showToast('Sync failed: ' + lastSyncError);
       }
     }
 
@@ -890,36 +997,25 @@
 
     async function adminUpdateOrder(orderId, updaterFn, toastMsg) {
       try {
-        const feedPayload = await cloudGetRow(ORDERS_FEED_KEY).catch(() => null);
-        const orders = Array.isArray(feedPayload && feedPayload.orders) ? feedPayload.orders : [...state.orders];
-        const idx = orders.findIndex(o => o && o.id === orderId);
-        if (idx === -1) return;
+        let target = await cloudGetRow(ORDER_PREFIX + orderId).catch(() => null);
+        if (!target) target = state.orders.find(o => o && o.id === orderId);
+        if (!target) return;
 
-        updaterFn(orders[idx]);
-        orders[idx].updatedAt = Date.now();
+        updaterFn(target);
+        target.updatedAt = Date.now();
 
-        await cloudUpsertRow(ORDERS_FEED_KEY, { orders: orders.slice(0, 200) });
+        await cloudSaveSingleOrder(target);
 
-        // Sync back to Customer's personal row immediately
-        const custEmail = orders[idx].customerEmail;
-        if (custEmail) {
-          const custRow = await cloudGetRow('ergaa_customer:' + custEmail).catch(() => null);
-          if (custRow && Array.isArray(custRow.orders)) {
-            const cIdx = custRow.orders.findIndex(x => x && x.id === orderId);
-            if (cIdx !== -1) {
-              custRow.orders[cIdx] = orders[idx];
-              await cloudUpsertRow('ergaa_customer:' + custEmail, custRow).catch(() => {});
-            }
-          }
-        }
+        const idx = state.orders.findIndex(o => o && o.id === orderId);
+        if (idx !== -1) state.orders[idx] = target;
+        else state.orders.unshift(target);
 
-        state.orders = orders;
         saveLocal();
         renderKpis();
         renderAdminOrders();
         showToast(toastMsg || 'Order audit updated');
-      } catch (_) {
-        showToast('Failed to sync order update');
+      } catch (err) {
+        showToast('Sync error: ' + (err && err.message ? err.message : 'failed'));
       }
     }
 
@@ -971,7 +1067,7 @@
             <div class="meta-box">
               <div>👤 <strong>Customer:</strong> ${o.customerName || '-'} • <a href="tel:${o.customerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.customerPhone || '-'}</a></div>
               <div>📍 <strong>Drop-off:</strong> ${o.address} ${o.city ? '(' + o.city + ')' : ''}</div>
-              <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} • <a href="tel:${o.providerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.providerPhone || ''}</a>` : 'Waiting for Rider'}</div>
+              <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} • <a href="tel:${o.providerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.providerPhone || ''}</a>` : 'Waiting for Rider'} • 🔐 PIN: <strong>${o.handoverPin || '----'}</strong></div>
               <div>💳 <strong>Payment:</strong> ${o.paymentMethod}${o.paymentRef ? ' • Ref: ' + o.paymentRef : ''} • <strong>${money(o.total)}</strong> ${o.paymentVerified ? '✅' : ''}</div>
             </div>
 

@@ -661,11 +661,11 @@
     }
 
     async function cloudGetRow(rowKey) {
-      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}&select=payload,updated_at`;
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}&select=payload`;
       const res = await fetch(url, { method: 'GET', headers: sbHeaders(), cache: 'no-store' });
       if (!res.ok) {
         const txt = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+        throw new Error(`HTTP ${res.status} ${txt.slice(0, 220)}`);
       }
       const rows = await res.json();
       return Array.isArray(rows) && rows[0] ? rows[0].payload : null;
@@ -680,13 +680,12 @@
     }
 
     async function cloudUpsertRow(rowKey, payloadObj) {
-      const nowIso = new Date().toISOString();
       // Step 1: PATCH existing row (no UNIQUE constraint required)
       const patchUrl = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=eq.${encodeURIComponent(rowKey)}`;
       const patchRes = await sbFetch(patchUrl, {
         method: 'PATCH',
         headers: sbHeaders({ 'Prefer': 'return=representation' }),
-        body: JSON.stringify({ payload: payloadObj, updated_at: nowIso })
+        body: JSON.stringify({ payload: payloadObj })
       }, 'PATCH');
       let patchNote = '';
       if (patchRes.ok) {
@@ -694,7 +693,7 @@
         if (Array.isArray(updated) && updated.length > 0) return updated[0];
       } else {
         const t = await patchRes.text().catch(() => '');
-        patchNote = `PATCH HTTP ${patchRes.status} ${t.slice(0, 60)}`;
+        patchNote = `PATCH HTTP ${patchRes.status} ${t.slice(0, 160)}`;
       }
 
       // Step 2: row missing -> POST new row
@@ -702,11 +701,11 @@
       const postRes = await sbFetch(postUrl, {
         method: 'POST',
         headers: sbHeaders({ 'Prefer': 'return=representation' }),
-        body: JSON.stringify([{ user_email: rowKey, payload: payloadObj, updated_at: nowIso }])
+        body: JSON.stringify([{ user_email: rowKey, payload: payloadObj }])
       }, 'POST');
       if (!postRes.ok) {
         const txt = await postRes.text().catch(() => '');
-        throw new Error(`POST HTTP ${postRes.status} ${txt.slice(0, 80)}${patchNote ? ' | ' + patchNote : ''}`);
+        throw new Error(`POST HTTP ${postRes.status} ${txt.slice(0, 220)}${patchNote ? ' | ' + patchNote : ''}`);
       }
       return await postRes.json().catch(() => null);
     }
@@ -719,11 +718,11 @@
 
     async function cloudFetchAllOrders() {
       // Query all atomic order rows: user_email LIKE 'ergaa_ord:%'
-      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=like.${encodeURIComponent(ORDER_PREFIX + '*')}&select=user_email,payload,updated_at&order=updated_at.desc&limit=250`;
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?user_email=like.${encodeURIComponent(ORDER_PREFIX + '*')}&select=user_email,payload&limit=500`;
       const res = await fetch(url, { method: 'GET', headers: sbHeaders(), cache: 'no-store' });
       if (!res.ok) {
         const txt = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status} ${txt.slice(0, 70)}`);
+        throw new Error(`HTTP ${res.status} ${txt.slice(0, 220)}`);
       }
       const rows = await res.json();
       const map = new Map();
@@ -733,18 +732,6 @@
             const existing = map.get(r.payload.id);
             if (!existing || (r.payload.updatedAt || 0) >= (existing.updatedAt || 0)) {
               map.set(r.payload.id, r.payload);
-            }
-          }
-        });
-      }
-      // Also merge legacy ergaa_orders_feed if present
-      const legacy = await cloudGetRow(ORDERS_FEED_KEY).catch(() => null);
-      if (legacy && Array.isArray(legacy.orders)) {
-        legacy.orders.forEach(o => {
-          if (o && o.id) {
-            const existing = map.get(o.id);
-            if (!existing || (o.updatedAt || 0) > (existing.updatedAt || 0)) {
-              map.set(o.id, o);
             }
           }
         });
@@ -907,7 +894,7 @@
 
 
     async function cloudListAllRows() {
-      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?select=user_email,payload,updated_at&order=updated_at.desc&limit=250`;
+      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?select=user_email,payload&limit=500`;
       const res = await fetch(url, { headers: sbHeaders(), cache: 'no-store' });
       if (!res.ok) throw new Error('DB list failed');
       return await res.json();
@@ -1380,7 +1367,7 @@
         return `
           <div class="card" style="padding:12px;">
             <div style="font-size:0.83rem; font-weight:800; color:var(--navy-900); word-break:break-all;">${key}</div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${roleTag} • ${r.updated_at ? new Date(r.updated_at).toLocaleString() : '-'}</div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${roleTag} • ${r.payload && r.payload.updatedAt ? new Date(r.payload.updatedAt).toLocaleString() : '-'}</div>
             <div class="btn-grid-2">
               <button type="button" class="btn-mob" data-view-row="${encodeURIComponent(key)}">View JSON</button>
               <button type="button" class="btn-mob danger" data-del-row="${encodeURIComponent(key)}">Delete Row</button>

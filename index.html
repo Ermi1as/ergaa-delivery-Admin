@@ -421,7 +421,7 @@
           <span>🛡️</span>
           <span>Ergaa Admin Console</span>
         </div>
-        <button type="button" class="sync-chip" id="cloudSyncChip">Live Synced</button>
+        <button type="button" class="sync-chip" id="cloudSyncChip">Synced</button>
       </div>
     </header>
 
@@ -520,7 +520,7 @@
         </div>
 
         <div class="settings-group">
-          <div class="settings-group-label">ACCOUNT &amp; EMAIL OTP</div>
+          <div class="settings-group-label">ACCOUNT</div>
           <div class="settings-row" id="signOutRow">
             <div class="settings-left">
               <div class="settings-icon danger">
@@ -594,6 +594,19 @@
               <span class="settings-name">Set up PIN Lock</span>
             </div>
             <span class="settings-right"><span id="pinStatusVal">Off</span> ›</span>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-label">APP</div>
+          <div class="settings-row" id="checkUpdateRow">
+            <div class="settings-left">
+              <div class="settings-icon" style="background:linear-gradient(135deg,#6ee7b7,#059669);color:#ffffff;border:none;box-shadow:0 4px 10px rgba(16,185,129,0.28);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7"/><polyline points="9 11.5 12 14.5 15 11.5"/></svg>
+              </div>
+              <span class="settings-name">Check for Updates</span>
+            </div>
+            <span class="settings-right"><span id="appVersionLabel">v13</span> ›</span>
           </div>
         </div>
       </section>
@@ -973,7 +986,7 @@
         renderDbRows();
 
         if (chip) {
-          chip.textContent = 'Live Synced';
+          chip.textContent = 'Synced';
           chip.style.background = 'rgba(16, 185, 129, 0.2)';
           chip.style.color = '#6ee7b7';
         }
@@ -1892,12 +1905,99 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v9')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v13')) {
             reg.update().catch(() => {});
           }
         });
       }).catch(() => {});
     }
+
+
+    // =========================================================================
+    // CHECK FOR UPDATES (Silently clears SW & caches and reloads latest version)
+    // =========================================================================
+    const APP_BUILD = 'v13';
+    function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
+    (function () {
+      const el = document.getElementById('appVersionLabel');
+      if (el) el.textContent = APP_BUILD;
+      try { if (/[?&]_u=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+      let info = null;
+      try { info = JSON.parse(localStorage.getItem('ergaa_just_updated_admin') || 'null'); } catch (_) {}
+      if (!info) return;
+      try { localStorage.removeItem('ergaa_just_updated_admin'); } catch (_) {}
+      setTimeout(async () => {
+        if (info.from === APP_BUILD) {
+          showToast('Updated (' + APP_BUILD + ')');
+          return;
+        }
+        try {
+          const res = await fetch('./changelog.json?_u=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const log = await res.json();
+            const notes = Object.keys(log)
+              .filter(k => buildNum(k) > buildNum(info.from) && buildNum(k) <= buildNum(APP_BUILD))
+              .sort((x, y) => buildNum(y) - buildNum(x))
+              .map(k => k + ': ' + (log[k] || []).join('; '))
+              .join(' | ');
+            showToast(notes ? 'Updated to ' + APP_BUILD + ' — ' + notes : 'Updated to ' + APP_BUILD);
+            return;
+          }
+        } catch (_) {}
+        showToast('Updated to ' + APP_BUILD);
+      }, 700);
+    })();
+
+    async function hardRefreshApp(newVersion) {
+      try {
+        const probe = await fetch('./index.html?_u=' + Date.now(), { cache: 'no-store' });
+        if (!probe.ok) throw new Error('server');
+      } catch (_) {
+        showToast('Could not reach the server. Update cancelled.');
+        return;
+      }
+      try { localStorage.setItem('ergaa_just_updated_admin', JSON.stringify({ from: APP_BUILD, to: newVersion || APP_BUILD })); } catch (_) {}
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (_) {}
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (_) {}
+      location.replace(location.pathname + '?_u=' + Date.now() + location.hash);
+    }
+
+    let updateBusy = false;
+    async function checkForUpdates() {
+      if (updateBusy) return;
+      updateBusy = true;
+      try {
+        let remote = null;
+        try {
+          const res = await fetch('./sw.js?_u=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('http ' + res.status);
+          const m = (await res.text()).match(/CACHE_NAME\s*=\s*'[^']*?(v\d+)'/);
+          remote = m ? m[1] : null;
+        } catch (_) {
+          showToast('Could not reach the server. Check your internet.');
+          return;
+        }
+        if (!remote) {
+          showToast('Could not read the latest version.');
+          return;
+        }
+        await hardRefreshApp(remote);
+      } finally {
+        updateBusy = false;
+      }
+    }
+    const checkUpdateRowEl = document.getElementById('checkUpdateRow');
+    if (checkUpdateRowEl) checkUpdateRowEl.addEventListener('click', checkForUpdates);
 
   </script>
 

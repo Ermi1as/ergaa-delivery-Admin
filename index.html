@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#091738" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ergaa Delivery — Platform Owner &amp; Admin Console</title>
+  <title>Ergaa Delivery — Platform Admin Console</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23091738'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M60 24l32 14v24c0 21-13 38-32 44-19-6-32-23-32-44V38z' fill='none' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M47 61l9 9 18-18' fill='none' stroke='%2338bdf8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23091738'/%3E%3Cstop offset='1' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M60 24l32 14v24c0 21-13 38-32 44-19-6-32-23-32-44V38z' fill='none' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M47 61l9 9 18-18' fill='none' stroke='%2338bdf8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
       --navy-950: #050d24;
@@ -16,14 +16,15 @@
       --navy-800: #0f2557;
       --blue-600: #1d4ed8;
       --indigo-600: #4f46e5;
-      --violet-600: #7c3aed;
       --emerald-600: #059669;
+      --emerald-700: #047857;
       --emerald-50: #ecfdf5;
       --amber-600: #d97706;
       --amber-50: #fffbeb;
       --rose-600: #e11d48;
       --rose-50: #fff1f2;
       --bg: #eef3fa;
+      --frame-bg: #dbe3f0;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
@@ -31,19 +32,25 @@
       --radius-lg: 18px;
       --shadow: 0 6px 20px rgba(15, 37, 87, 0.06);
       --app-scale: 1;
+      --phone-max: 480px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html { font-size: calc(16px * var(--app-scale)); }
+    html { font-size: calc(16px * var(--app-scale)); background: var(--frame-bg); }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
+      width: 100%;
+      max-width: var(--phone-max);
+      margin: 0 auto;
+      position: relative;
+      box-shadow: 0 0 40px rgba(9, 23, 56, 0.14);
       overflow-x: hidden;
     }
 
-    /* ---------- Auth Screen ---------- */
+    /* ---------- Auth Screen (Mobile Frame) ---------- */
     .auth-screen {
       min-height: 100dvh;
       background: linear-gradient(160deg, var(--navy-950) 0%, var(--navy-800) 52%, var(--indigo-600) 100%);
@@ -52,7 +59,7 @@
     .auth-screen.hidden { display: none; }
     .auth-card {
       width: 100%; max-width: 420px; background: var(--card); border-radius: 24px;
-      padding: 26px 22px; box-shadow: 0 22px 48px rgba(5, 13, 36, 0.4);
+      padding: 24px 20px; box-shadow: 0 22px 48px rgba(5, 13, 36, 0.4);
     }
     .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
     .brand-badge {
@@ -79,27 +86,38 @@
     }
 
     .btn-primary {
-      width: 100%; border: none; border-radius: 13px; padding: 12px 14px;
+      width: 100%; border: none; border-radius: 13px; padding: 13px;
       background: linear-gradient(135deg, var(--navy-800), var(--indigo-600));
       color: #fff; font-weight: 700; font-size: 0.92rem; cursor: pointer;
       box-shadow: 0 8px 20px rgba(79, 70, 229, 0.24);
     }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-emerald {
-      width: 100%; border: none; border-radius: 12px; padding: 11px 13px;
-      background: linear-gradient(135deg, var(--emerald-600), #047857);
-      color: #fff; font-weight: 700; font-size: 0.86rem; cursor: pointer;
+      width: 100%; border: none; border-radius: 13px; padding: 12px;
+      background: linear-gradient(135deg, var(--emerald-600), var(--emerald-700));
+      color: #fff; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; border: none; border-radius: 13px; padding: 12px;
+      background: linear-gradient(135deg, var(--rose-600), #be123c);
+      color: #fff; font-weight: 800; font-size: 0.9rem; cursor: pointer;
     }
     .btn-secondary {
-      width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px;
-      background: #fff; color: var(--navy-800); font-weight: 700; font-size: 0.84rem; cursor: pointer; margin-top: 8px;
+      width: 100%; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px;
+      background: #fff; color: var(--navy-800); font-weight: 700; font-size: 0.85rem; cursor: pointer; margin-top: 8px;
     }
-    .btn-sm {
-      border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 10px;
-      background: #fff; color: var(--navy-800); font-weight: 700; font-size: 0.76rem; cursor: pointer;
+
+    .btn-grid-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
     }
-    .btn-sm.primary { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
-    .btn-sm.danger { color: var(--rose-600); border-color: #fecdd3; background: #fff1f2; }
+    .btn-mob {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 11px; padding: 10px 8px;
+      background: #fff; color: var(--navy-800); font-weight: 700; font-size: 0.78rem;
+      cursor: pointer; text-align: center;
+    }
+    .btn-mob.primary { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
+    .btn-mob.emerald { background: var(--emerald-600); color: #fff; border-color: var(--emerald-600); }
+    .btn-mob.danger { background: #fff1f2; color: var(--rose-600); border-color: #fecdd3; }
 
     .otp-box {
       background: #f0f6ff; border: 1.5px dashed #93c5fd; border-radius: 14px;
@@ -110,6 +128,7 @@
     /* ---------- PIN Lock Overlay ---------- */
     .pin-lock-overlay {
       position: fixed; inset: 0; z-index: 120;
+      max-width: var(--phone-max); margin: 0 auto;
       background: linear-gradient(160deg, var(--navy-950), var(--navy-800));
       display: none; align-items: center; justify-content: center; padding: 20px;
     }
@@ -119,68 +138,67 @@
       padding: 24px 20px; text-align: center; box-shadow: 0 20px 44px rgba(0,0,0,0.4);
     }
 
-    /* ---------- App Shell ---------- */
-    .app-shell { display: none; padding-bottom: 84px; }
+    /* ---------- App Shell (Centered Mobile Viewport) ---------- */
+    .app-shell { display: none; padding-bottom: 92px; min-height: 100dvh; }
     .app-shell.active { display: block; }
 
     .topbar {
       position: sticky; top: 0; z-index: 30;
       background: linear-gradient(135deg, var(--navy-950), var(--navy-800));
-      color: #fff; padding: 13px 16px;
+      color: #fff; padding: 12px 14px;
       box-shadow: 0 4px 18px rgba(5, 13, 36, 0.25);
     }
     .topbar-row {
-      max-width: 760px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .role-badge {
-      display: flex; align-items: center; gap: 8px;
-      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      white-space: nowrap;
     }
     .sync-chip {
-      font-size: 0.72rem; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; padding: 6px 11px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35);
-      cursor: pointer;
+      cursor: pointer; white-space: nowrap;
     }
 
-    .container { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+    .container { padding: 12px 14px 24px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* KPI Dashboard Grid */
+    /* KPI Strip */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
-    }
-    @media (max-width: 520px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
     }
     .kpi-card {
-      background: #fff; border-radius: 16px; padding: 12px;
-      border: 1px solid var(--border); box-shadow: var(--shadow);
+      background: #fff; border-radius: 14px; padding: 11px 6px;
+      border: 1px solid var(--border); box-shadow: var(--shadow); text-align: center;
     }
-    .kpi-val { font-size: 1.05rem; font-weight: 800; color: var(--navy-900); }
-    .kpi-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+    .kpi-val { font-size: 0.94rem; font-weight: 800; color: var(--navy-900); }
+    .kpi-lbl { font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
 
-    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 10px; flex-wrap: wrap; }
-    .sec-head h3 { font-size: 0.98rem; font-weight: 800; color: var(--navy-900); }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 10px; }
+    .sec-head h3 { font-size: 0.96rem; font-weight: 800; color: var(--navy-900); }
 
     .card {
-      background: #fff; border-radius: var(--radius-lg); padding: 15px;
+      background: #fff; border-radius: var(--radius-lg); padding: 14px;
       margin-bottom: 12px; border: 1px solid var(--border); box-shadow: var(--shadow);
     }
+    .card.dispute-alert { border: 2px solid var(--rose-600); }
+    .card.verified-ok { border-left: 4px solid var(--emerald-600); }
 
     .filter-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
     .filter-strip::-webkit-scrollbar { display: none; }
     .chip-btn {
       flex-shrink: 0; border: 1.5px solid var(--border); background: #fff; color: var(--navy-800);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      padding: 7px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
     .chip-btn.active { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
 
     .status-pill {
       display: inline-block; padding: 4px 9px; border-radius: 999px;
-      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
     }
     .st-pending { background: var(--amber-50); color: var(--amber-600); }
     .st-accepted, .st-picked_up, .st-on_the_way { background: #eff6ff; color: var(--blue-600); }
@@ -192,7 +210,12 @@
       padding: 10px 12px; margin: 9px 0; display: grid; gap: 5px; font-size: 0.8rem;
     }
 
-    .action-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .audit-banner {
+      margin-top: 8px; padding: 9px 11px; border-radius: 11px; font-size: 0.78rem; font-weight: 700;
+    }
+    .audit-banner.ok { background: var(--emerald-50); color: var(--emerald-700); border: 1px solid #a7f3d0; }
+    .audit-banner.warn { background: var(--rose-50); color: var(--rose-600); border: 1px solid #fecdd3; }
+    .audit-banner.wait { background: var(--amber-50); color: var(--amber-600); border: 1px solid #fde68a; }
 
     /* ---------- BK-Style Settings Groups & Rows ---------- */
     .settings-group {
@@ -200,7 +223,7 @@
       margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid #e7edf6;
     }
     .settings-group-label {
-      font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em;
       color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
     }
     .settings-row {
@@ -217,11 +240,11 @@
       display: grid; place-items: center; flex-shrink: 0;
     }
     .settings-icon.danger { background: #fff1f2; color: var(--rose-600); }
-    .settings-name { font-size: 0.92rem; font-weight: 700; color: var(--text); }
+    .settings-name { font-size: 0.9rem; font-weight: 700; color: var(--text); }
     .settings-name.danger { color: var(--rose-600); }
     .settings-right {
       display: flex; align-items: center; gap: 6px;
-      font-size: 0.84rem; font-weight: 600; color: var(--muted); flex-shrink: 0;
+      font-size: 0.82rem; font-weight: 600; color: var(--muted); flex-shrink: 0;
     }
 
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
@@ -237,32 +260,72 @@
     .switch input:checked + .slider { background: var(--navy-800); }
     .switch input:checked + .slider:before { transform: translateX(20px); }
 
-    /* Bottom Navigation (5 Admin Tabs) */
+    /* ---------- Mobile Bottom Navigation Bar (4 Tabs Pinned to Phone Width) ---------- */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
-      background: #fff; border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: var(--phone-max);
+      z-index: 40;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(9, 23, 56, 0.08);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
     }
     .nav-btn {
-      border: none; background: transparent; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 0.68rem; font-weight: 700; cursor: pointer; position: relative; padding: 4px 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 52px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      padding: 6px 4px;
+      transition: background .15s, color .15s;
     }
-    .nav-btn.active { color: var(--navy-800); }
+    .nav-btn svg { width: 21px; height: 21px; stroke-width: 2.1; }
+    .nav-btn.active {
+      color: var(--navy-800);
+      background: #eef4ff;
+    }
     .nav-badge {
-      position: absolute; top: 0; right: 16%;
-      background: var(--rose-600); color: #fff; font-size: 0.62rem; font-weight: 800;
-      min-width: 16px; height: 16px; border-radius: 999px; display: grid; place-items: center; padding: 0 4px;
+      position: absolute;
+      top: 4px;
+      right: calc(50% - 18px);
+      background: var(--rose-600);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      padding: 0 4px;
     }
 
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(9, 23, 56, 0.55);
+      position: fixed; inset: 0;
+      max-width: var(--phone-max); margin: 0 auto;
+      background: rgba(9, 23, 56, 0.55);
       display: none; align-items: flex-end; justify-content: center; z-index: 60; padding: 12px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-sheet {
-      width: 100%; max-width: 540px; background: #fff; border-radius: 22px;
+      width: 100%; background: #fff; border-radius: 22px;
       padding: 18px; max-height: 88dvh; overflow-y: auto;
     }
     .option-pill-btn {
@@ -274,10 +337,10 @@
     .option-pill-btn.active { border-color: var(--indigo-600); background: #eff6ff; color: var(--indigo-600); }
 
     .toast {
-      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
       background: var(--navy-900); color: #fff; padding: 10px 16px; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 700; z-index: 140; opacity: 0; pointer-events: none;
-      transition: opacity .2s; max-width: 92vw; text-align: center;
+      font-size: 0.8rem; font-weight: 700; z-index: 140; opacity: 0; pointer-events: none;
+      transition: opacity .2s; max-width: calc(var(--phone-max) - 32px); text-align: center;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -304,7 +367,7 @@
         <div class="brand-badge">AD</div>
         <div>
           <div class="brand-title">Ergaa Platform Admin</div>
-          <div class="brand-sub">Database, Store Catalog, Payments &amp; Support Control</div>
+          <div class="brand-sub">Post Shops &amp; Services • Audit &amp; Verify Deliveries</div>
         </div>
       </div>
 
@@ -353,116 +416,103 @@
       <div class="topbar-row">
         <div class="role-badge">
           <span>🛡️</span>
-          <span>Ergaa Platform Owner Console</span>
+          <span>Ergaa Admin Console</span>
         </div>
-        <button type="button" class="sync-chip" id="cloudSyncChip">Syncing...</button>
+        <button type="button" class="sync-chip" id="cloudSyncChip">Live Synced</button>
       </div>
     </header>
 
     <main class="container">
-      <!-- Platform-Wide KPI Strip -->
+      <!-- Platform KPI Strip -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-val" id="kpiTotalOrders">0</div>
           <div class="kpi-lbl">Total Orders</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" id="kpiActiveOrders">0</div>
-          <div class="kpi-lbl">Active / Pending</div>
+          <div class="kpi-val" id="kpiDisputedCount" style="color:var(--rose-600);">0</div>
+          <div class="kpi-lbl">To Audit / Dispute</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val" id="kpiGrossVolume">0 ETB</div>
           <div class="kpi-lbl">Gross Volume</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpiUsersCount">0</div>
-          <div class="kpi-lbl">Cloud Records</div>
-        </div>
       </div>
 
-      <!-- TAB 1: LIVE DISPATCH, PAYMENTS & DISPUTE OVERSIGHT -->
-      <section id="tab-dispatch" class="tab-panel active">
+      <!-- TAB 1: TRACE ORDERS & AUDIT DELIVERY RECEIPT -->
+      <section id="tab-orders" class="tab-panel active">
         <div class="sec-head">
-          <h3>Orders, Payments &amp; Dispute Control</h3>
-          <button type="button" class="btn-sm primary" id="refreshAllBtn">↻ Sync Cloud</button>
+          <h3>Trace Orders &amp; Delivery Audit</h3>
+          <button type="button" id="refreshAllBtn" style="border:none;background:none;color:var(--blue-600);font-weight:700;font-size:0.8rem;cursor:pointer;">↻ Sync Now</button>
         </div>
 
         <div class="filter-strip" id="orderFilterStrip">
           <button type="button" class="chip-btn active" data-filter="all">All Orders</button>
+          <button type="button" class="chip-btn" data-filter="delivered">Delivered (Audit)</button>
+          <button type="button" class="chip-btn" data-filter="disputed">Not Received / Dispute</button>
+          <button type="button" class="chip-btn" data-filter="active">In Transit</button>
           <button type="button" class="chip-btn" data-filter="pending">Pending</button>
-          <button type="button" class="chip-btn" data-filter="active">In Progress</button>
-          <button type="button" class="chip-btn" data-filter="delivered">Delivered</button>
-          <button type="button" class="chip-btn" data-filter="disputed">Disputed / Cancelled</button>
         </div>
 
         <div id="adminOrdersContainer"></div>
       </section>
 
-      <!-- TAB 2: STORE & MERCHANT CATALOG MANAGER (Syncs to ergaa_catalog_feed) -->
+      <!-- TAB 2: POST ITEMS FOR SHOPS & SERVICES (Syncs to ergaa_catalog_feed) -->
       <section id="tab-catalog" class="tab-panel">
         <div class="sec-head">
-          <h3>Store &amp; Price Catalog</h3>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-sm" id="addStoreModalBtn">+ New Store</button>
-            <button type="button" class="btn-sm primary" id="publishCatalogBtn">Publish to Cloud</button>
-          </div>
+          <h3>Post Shop &amp; Service Items</h3>
+          <span style="font-size:0.75rem; color:var(--muted);" id="catalogCountLabel">4 shops</span>
         </div>
-        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
-          Manage listed stores, delivery fees, and item prices stored in Supabase (<code>ergaa_catalog_feed</code>).
-        </p>
+
+        <div class="btn-grid-2" style="margin-top:0; margin-bottom:12px;">
+          <button type="button" class="btn-primary" id="addStoreModalBtn" style="padding:11px;">+ Post Shop / Service</button>
+          <button type="button" class="btn-emerald" id="publishCatalogBtn" style="padding:11px;">☁️ Publish Live to App</button>
+        </div>
+
         <div id="catalogAdminContainer"></div>
       </section>
 
-      <!-- TAB 3: SUPABASE DATABASE INSPECTOR (galmee_user_data) -->
-      <section id="tab-database" class="tab-panel">
+      <!-- TAB 3: CLOUD DATABASE & EMAILJS SUPPORT -->
+      <section id="tab-cloud" class="tab-panel">
         <div class="sec-head">
-          <h3>Supabase Database (<code>galmee_user_data</code>)</h3>
-          <button type="button" class="btn-sm primary" id="reloadDbRowsBtn">↻ Reload Rows</button>
-        </div>
-        <div class="card" style="padding:12px;">
-          <input type="search" id="dbSearchInput" placeholder="Filter by partition key (ergaa_customer:, ergaa_provider:, ergaa_orders_feed)..." style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:0.85rem;outline:none;" />
-        </div>
-        <div id="dbRowsContainer"></div>
-      </section>
-
-      <!-- TAB 4: SUPPORT DESK & EMAILJS DISPATCHER -->
-      <section id="tab-support" class="tab-panel">
-        <div class="sec-head">
-          <h3>Support &amp; EmailJS Notifications</h3>
-          <span style="font-size:0.76rem; color:var(--muted);">Service: <code>service_44bl0ou</code></span>
+          <h3>Support &amp; EmailJS Resolution</h3>
+          <span style="font-size:0.74rem; color:var(--muted);"><code>service_44bl0ou</code></span>
         </div>
 
         <div class="card">
-          <h4 style="font-size:0.94rem; font-weight:800; color:var(--navy-900); margin-bottom:10px;">Send Official Support / Verification Email via EmailJS</h4>
           <div class="field">
-            <label for="supRecipientEmail">Recipient Email (Customer or Rider)</label>
+            <label for="supRecipientEmail">Customer or Rider Email</label>
             <input type="email" id="supRecipientEmail" placeholder="user@example.com" />
           </div>
           <div class="field">
             <label for="supRecipientName">Recipient Name</label>
-            <input type="text" id="supRecipientName" placeholder="Customer or Rider Name" />
+            <input type="text" id="supRecipientName" placeholder="Name" />
           </div>
           <div class="field">
-            <label for="supMessageCode">Reference / Resolution Code or Message</label>
-            <input type="text" id="supMessageCode" placeholder="e.g., RESOLVED-480ETB or 6-digit code" />
+            <label for="supMessageCode">Audit / Resolution Reference Code</label>
+            <input type="text" id="supMessageCode" placeholder="e.g., AUDIT-ERG-283507-RESOLVED" />
           </div>
           <button type="button" class="btn-primary" id="sendSupportEmailBtn">Send Email via EmailJS</button>
         </div>
 
         <div class="sec-head">
-          <h3>Open Disputes &amp; Support Logs</h3>
+          <h3>Supabase Rows (<code>galmee_user_data</code>)</h3>
+          <button type="button" id="reloadDbRowsBtn" style="border:none;background:none;color:var(--blue-600);font-weight:700;font-size:0.8rem;cursor:pointer;">↻ Reload</button>
         </div>
-        <div id="disputesListContainer"></div>
+        <div class="card" style="padding:10px 12px;">
+          <input type="search" id="dbSearchInput" placeholder="Filter keys (ergaa_customer:, ergaa_provider:, ergaa_orders_feed)..." style="width:100%;border:none;outline:none;font-size:0.85rem;background:transparent;" />
+        </div>
+        <div id="dbRowsContainer"></div>
       </section>
 
-      <!-- TAB 5: SETTINGS (Matches BK Ledger / Customer / Provider Settings) -->
+      <!-- TAB 4: SETTINGS (Matches BK Ledger / Customer / Provider Settings) -->
       <section id="tab-settings" class="tab-panel">
         <div class="settings-group">
-          <div class="settings-group-label">PLATFORM OWNER &amp; INFRASTRUCTURE</div>
+          <div class="settings-group-label">PLATFORM OWNER PROFILE</div>
           <div style="font-size:0.84rem; color:var(--text); display:grid; gap:4px;">
-            <div><strong>Admin:</strong> <span id="adminProfileName">Owner</span> (<span id="adminProfileEmail">-</span>)</div>
-            <div><strong>Supabase URL:</strong> <code>uyygiyblgmkmiuqszfen.supabase.co</code></div>
-            <div><strong>Table:</strong> <code>galmee_user_data</code> • <strong>EmailJS:</strong> <code>service_44bl0ou</code> / <code>template_okbudhx</code></div>
+            <div><strong>Admin:</strong> <span id="adminProfileName">Owner</span></div>
+            <div><strong>Email:</strong> <span id="adminProfileEmail">-</span></div>
+            <div><strong>Cloud Feed:</strong> <code>ergaa_orders_feed</code> &amp; <code>ergaa_catalog_feed</code></div>
           </div>
         </div>
 
@@ -486,7 +536,7 @@
               <div class="settings-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
               </div>
-              <span class="settings-name">Reporting Currency</span>
+              <span class="settings-name">Currency</span>
             </div>
             <span class="settings-right"><span id="currencyVal">ETB</span> ›</span>
           </div>
@@ -525,7 +575,7 @@
               <div class="settings-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
-              <span class="settings-name">Export Full Platform Ledger (.csv)</span>
+              <span class="settings-name">Backup Audit Ledger (.csv)</span>
             </div>
             <span class="settings-right">›</span>
           </div>
@@ -538,7 +588,7 @@
               <div class="settings-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </div>
-              <span class="settings-name">Set up Admin PIN Lock</span>
+              <span class="settings-name">Set up PIN Lock</span>
             </div>
             <span class="settings-right"><span id="pinStatusVal">Off</span> ›</span>
           </div>
@@ -546,22 +596,24 @@
       </section>
     </main>
 
+    <!-- Mobile Bottom Navigation (4 Tabs Pinned to 480px Phone Frame) -->
     <nav class="bottom-nav">
-      <button type="button" class="nav-btn active" data-tab="dispatch">
-        <span>📦</span><span>Orders</span>
+      <button type="button" class="nav-btn active" data-tab="orders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Trace &amp; Audit</span>
         <span class="nav-badge" id="disputeBadge" style="display:none;">0</span>
       </button>
       <button type="button" class="nav-btn" data-tab="catalog">
-        <span>🏪</span><span>Catalog</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Post Items</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="database">
-        <span>🗄️</span><span>Database</span>
-      </button>
-      <button type="button" class="nav-btn" data-tab="support">
-        <span>✉️</span><span>Support</span>
+      <button type="button" class="nav-btn" data-tab="cloud">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span>Cloud &amp; Mail</span>
       </button>
       <button type="button" class="nav-btn" data-tab="settings">
-        <span>⚙️</span><span>Settings</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
       </button>
     </nav>
   </div>
@@ -661,7 +713,7 @@
       EUR: { symbol: 'EUR', rate: 1 / 140 }
     };
 
-    const STORAGE_KEY = 'ergaa_delivery_admin_v1';
+    const STORAGE_KEY = 'ergaa_delivery_admin_v2';
     let state = {
       admin: null,
       orders: [],
@@ -811,32 +863,29 @@
         renderAdminOrders();
         renderCatalogAdmin();
         renderDbRows();
-        renderDisputes();
 
         if (chip) chip.textContent = 'Live Synced';
-        if (!silent) showToast('Platform database & orders synced');
+        if (!silent) showToast('Synced orders & catalog with cloud');
       } catch (_) {
         if (chip) chip.textContent = 'Offline Mode';
       }
     }
 
     // =========================================================================
-    // KPI & ORDERS / DISPUTES RENDERING
+    // KPI & DELIVERY TRACE / RECEIPT AUDIT ENGINE
     // =========================================================================
     function renderKpis() {
       const total = state.orders.length;
-      const active = state.orders.filter(o => ['pending', 'accepted', 'picked_up', 'on_the_way'].includes(o.status)).length;
-      const gross = state.orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
-      const disputed = state.orders.filter(o => o.disputed || o.status === 'disputed').length;
+      const disputes = state.orders.filter(o => o && (o.disputed || o.customerClaimNotReceived || o.status === 'disputed')).length;
+      const gross = state.orders.filter(o => o && o.status !== 'cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
 
       document.getElementById('kpiTotalOrders').textContent = total;
-      document.getElementById('kpiActiveOrders').textContent = active;
+      document.getElementById('kpiDisputedCount').textContent = disputes;
       document.getElementById('kpiGrossVolume').textContent = money(gross);
-      document.getElementById('kpiUsersCount').textContent = state.dbRows.length;
 
       const badge = document.getElementById('disputeBadge');
-      badge.style.display = disputed > 0 ? 'grid' : 'none';
-      badge.textContent = disputed;
+      badge.style.display = disputes > 0 ? 'grid' : 'none';
+      badge.textContent = disputes;
     }
 
     async function adminUpdateOrder(orderId, updaterFn, toastMsg) {
@@ -851,7 +900,7 @@
 
         await cloudUpsertRow(ORDERS_FEED_KEY, { orders: orders.slice(0, 200) });
 
-        // Mirror update to customer record row
+        // Sync back to Customer's personal row immediately
         const custEmail = orders[idx].customerEmail;
         if (custEmail) {
           const custRow = await cloudGetRow('ergaa_customer:' + custEmail).catch(() => null);
@@ -868,8 +917,7 @@
         saveLocal();
         renderKpis();
         renderAdminOrders();
-        renderDisputes();
-        showToast(toastMsg || 'Order updated by Admin');
+        showToast(toastMsg || 'Order audit updated');
       } catch (_) {
         showToast('Failed to sync order update');
       }
@@ -881,58 +929,148 @@
       const list = state.orders.filter(o => {
         if (!o) return false;
         if (f === 'all') return true;
-        if (f === 'pending') return o.status === 'pending';
-        if (f === 'active') return ['accepted', 'picked_up', 'on_the_way'].includes(o.status);
         if (f === 'delivered') return o.status === 'delivered';
-        if (f === 'disputed') return o.disputed || o.status === 'disputed' || o.status === 'cancelled';
+        if (f === 'disputed') return o.disputed || o.customerClaimNotReceived || o.status === 'disputed';
+        if (f === 'active') return ['accepted', 'picked_up', 'on_the_way'].includes(o.status);
+        if (f === 'pending') return o.status === 'pending';
         return true;
       });
 
       if (!list.length) {
-        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:26px;">No orders match this filter.</div>`;
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:26px;">No orders in this filter.</div>`;
         return;
       }
 
       wrap.innerHTML = list.map(o => {
         const itemsSummary = (o.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
-        const stCls = o.disputed ? 'st-disputed' : ('st-' + (o.status || 'pending'));
-        const stLabel = o.disputed ? 'DISPUTED' : (o.status || 'pending').replace('_', ' ');
+        const isDisputed = Boolean(o.disputed || o.customerClaimNotReceived || o.status === 'disputed');
+        const stCls = isDisputed ? 'st-disputed' : ('st-' + (o.status || 'pending'));
+        const stLabel = isDisputed ? 'NOT RECEIVED / DISPUTE' : (o.status || 'pending').replace('_', ' ');
+
+        let auditBanner = '';
+        if (isDisputed) {
+          auditBanner = `<div class="audit-banner warn">⚠️ Delivery Dispute: ${o.disputeNote || 'Rider marked delivered, customer reported not received — verify with both parties.'}</div>`;
+        } else if (o.adminDeliveryConfirmed) {
+          auditBanner = `<div class="audit-banner ok">✅ Admin Audited &amp; Confirmed Received by Customer${o.auditNote ? ' — ' + o.auditNote : ''}</div>`;
+        } else if (o.status === 'delivered') {
+          auditBanner = `<div class="audit-banner wait">🔎 Rider Marked Delivered — Pending Admin &amp; Customer Receipt Verification</div>`;
+        }
+
         return `
-          <div class="card">
+          <div class="card ${isDisputed ? 'dispute-alert' : (o.adminDeliveryConfirmed ? 'verified-ok' : '')}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <div>
                 <strong style="font-size:0.95rem; color:var(--navy-900);">${o.id}</strong>
-                <div style="font-size:0.74rem; color:var(--muted);">${toEthiopianDateTime(o.createdAt)}</div>
+                <div style="font-size:0.73rem; color:var(--muted);">${toEthiopianDateTime(o.createdAt)}</div>
               </div>
               <span class="status-pill ${stCls}">${stLabel}</span>
             </div>
 
-            <div style="font-size:0.84rem; font-weight:700; margin-top:6px;">${itemsSummary}</div>
+            <div style="font-size:0.85rem; font-weight:700; margin-top:6px;">${itemsSummary}</div>
 
             <div class="meta-box">
-              <div>👤 <strong>Customer:</strong> ${o.customerName || '-'} (${o.customerPhone || '-'}) • ${o.customerEmail || ''}</div>
+              <div>👤 <strong>Customer:</strong> ${o.customerName || '-'} • <a href="tel:${o.customerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.customerPhone || '-'}</a></div>
               <div>📍 <strong>Drop-off:</strong> ${o.address} ${o.city ? '(' + o.city + ')' : ''}</div>
-              <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} (${o.providerPhone || ''})` : 'Unassigned'}</div>
-              <div>💳 <strong>Payment:</strong> ${o.paymentMethod}${o.paymentRef ? ' • Ref: ' + o.paymentRef : ''} • <strong>${money(o.total)}</strong> ${o.paymentVerified ? '✅ Verified' : ''}</div>
-              ${o.disputeNote ? `<div style="color:var(--rose-600);">⚠️ <strong>Dispute Note:</strong> ${o.disputeNote}</div>` : ''}
+              <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} • <a href="tel:${o.providerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.providerPhone || ''}</a>` : 'Waiting for Rider'}</div>
+              <div>💳 <strong>Payment:</strong> ${o.paymentMethod}${o.paymentRef ? ' • Ref: ' + o.paymentRef : ''} • <strong>${money(o.total)}</strong> ${o.paymentVerified ? '✅' : ''}</div>
             </div>
 
-            <div class="action-row">
-              <button type="button" class="btn-sm primary" data-verify-pay="${o.id}">${o.paymentVerified ? '✓ Payment Verified' : 'Verify Payment'}</button>
-              <button type="button" class="btn-sm" data-force-status="${o.id}">Change Status</button>
-              <button type="button" class="btn-sm danger" data-flag-dispute="${o.id}">${o.disputed ? 'Resolve Dispute' : 'Flag Dispute'}</button>
-              <button type="button" class="btn-sm" data-email-cust="${o.customerEmail}" data-email-name="${o.customerName || ''}" data-ord-id="${o.id}">Email Customer</button>
+            ${auditBanner}
+
+            <div class="btn-grid-2">
+              <button type="button" class="btn-mob emerald" data-confirm-recv="${o.id}">
+                ${o.adminDeliveryConfirmed ? '✓ Receipt Confirmed' : '✅ Confirm Delivered'}
+              </button>
+              <button type="button" class="btn-mob danger" data-not-recv="${o.id}">
+                ${isDisputed ? '✓ Resolve Dispute' : '⚠️ Not Received'}
+              </button>
+              <button type="button" class="btn-mob primary" data-verify-pay="${o.id}">
+                ${o.paymentVerified ? '✓ Payment Checked' : '💳 Verify Payment'}
+              </button>
+              <button type="button" class="btn-mob" data-force-status="${o.id}">
+                🔄 Override Status
+              </button>
             </div>
           </div>
         `;
       }).join('');
 
-      wrap.querySelectorAll('[data-verify-pay]').forEach(btn => {
+      // 1. Confirm Customer Actually Received Item
+      wrap.querySelectorAll('[data-confirm-recv]').forEach(btn => {
         btn.addEventListener('click', () => {
-          adminUpdateOrder(btn.dataset.verifyPay, (o) => { o.paymentVerified = !o.paymentVerified; }, 'Payment verification toggled');
+          adminUpdateOrder(btn.dataset.confirmRecv, (o) => {
+            o.status = 'delivered';
+            o.adminDeliveryConfirmed = true;
+            o.disputed = false;
+            o.customerClaimNotReceived = false;
+            o.auditNote = `Verified by ${state.admin.name} on ${new Date().toLocaleDateString()}`;
+          }, 'Confirmed: Customer received the delivery');
         });
       });
 
+      // 2. Customer Did Not Receive Item (Rider marked delivered falsely or lost item)
+      wrap.querySelectorAll('[data-not-recv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ord = state.orders.find(x => x.id === btn.dataset.notRecv);
+          if (!ord) return;
+          const isDisputed = Boolean(ord.disputed || ord.customerClaimNotReceived || ord.status === 'disputed');
+          if (isDisputed) {
+            adminUpdateOrder(ord.id, (o) => {
+              o.disputed = false;
+              o.customerClaimNotReceived = false;
+              o.disputeNote = '';
+              if (o.status === 'disputed') o.status = 'on_the_way';
+            }, 'Dispute resolved & cleared');
+            return;
+          }
+          openAdminModal(`Audit Missing Delivery — ${ord.id}`, `
+            <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+              Use this when the rider marked <strong>Delivered</strong> but the customer reports they did not receive the item.
+            </p>
+            <div class="field">
+              <label for="disputeReasonInput">Investigation &amp; Action Note</label>
+              <input type="text" id="disputeReasonInput" placeholder="e.g., Customer called — rider handed to wrong gate, re-dispatching" />
+            </div>
+            <div class="field">
+              <label for="disputeActionSelect">Immediate Order Action</label>
+              <select id="disputeActionSelect">
+                <option value="hold_dispute">Hold as Disputed (Investigate Rider &amp; Customer)</option>
+                <option value="reopen_transit">Re-open Delivery (Set back to On The Way)</option>
+                <option value="requeue_rider">Re-queue for Another Rider (Set to Pending)</option>
+              </select>
+            </div>
+            <button type="button" class="btn-danger" id="saveDisputeBtn">Flag &amp; Notify Both Apps</button>
+          `, (modalEl) => {
+            modalEl.querySelector('#saveDisputeBtn').addEventListener('click', () => {
+              const reason = modalEl.querySelector('#disputeReasonInput').value.trim() || 'Rider marked delivered, customer did not receive item';
+              const action = modalEl.querySelector('#disputeActionSelect').value;
+              adminUpdateOrder(ord.id, (o) => {
+                o.adminDeliveryConfirmed = false;
+                o.customerClaimNotReceived = true;
+                o.disputed = true;
+                o.disputeNote = reason;
+                if (action === 'reopen_transit') o.status = 'on_the_way';
+                else if (action === 'requeue_rider') {
+                  o.status = 'pending';
+                  o.providerEmail = '';
+                  o.providerName = '';
+                  o.providerPhone = '';
+                }
+              }, 'Dispute logged & synced to Customer and Rider');
+              closeAdminModal();
+            });
+          });
+        });
+      });
+
+      // 3. Verify Payment
+      wrap.querySelectorAll('[data-verify-pay]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          adminUpdateOrder(btn.dataset.verifyPay, (o) => { o.paymentVerified = !o.paymentVerified; }, 'Payment audit status updated');
+        });
+      });
+
+      // 4. Override Delivery Status
       wrap.querySelectorAll('[data-force-status]').forEach(btn => {
         btn.addEventListener('click', () => {
           const ord = state.orders.find(x => x.id === btn.dataset.forceStatus);
@@ -951,91 +1089,42 @@
           });
         });
       });
-
-      wrap.querySelectorAll('[data-flag-dispute]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const ord = state.orders.find(x => x.id === btn.dataset.flagDispute);
-          if (!ord) return;
-          if (ord.disputed) {
-            adminUpdateOrder(ord.id, (o) => { o.disputed = false; o.disputeNote = ''; }, 'Dispute marked resolved');
-            return;
-          }
-          openAdminModal(`Flag Dispute — ${ord.id}`, `
-            <div class="field">
-              <label for="disputeReasonInput">Dispute / Refund Reason</label>
-              <input type="text" id="disputeReasonInput" placeholder="e.g., Telebirr ref mismatch or delayed delivery" />
-            </div>
-            <button type="button" class="btn-primary" id="saveDisputeBtn">Save Dispute Flag</button>
-          `, (modalEl) => {
-            modalEl.querySelector('#saveDisputeBtn').addEventListener('click', () => {
-              const reason = modalEl.querySelector('#disputeReasonInput').value.trim() || 'Flagged for admin review';
-              adminUpdateOrder(ord.id, (o) => { o.disputed = true; o.disputeNote = reason; }, 'Dispute flagged');
-              closeAdminModal();
-            });
-          });
-        });
-      });
-
-      wrap.querySelectorAll('[data-email-cust]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('supRecipientEmail').value = btn.dataset.emailCust || '';
-          document.getElementById('supRecipientName').value = btn.dataset.emailName || '';
-          document.getElementById('supMessageCode').value = `ORDER-${btn.dataset.ordId}`;
-          switchTab('support');
-        });
-      });
-    }
-
-    function renderDisputes() {
-      const wrap = document.getElementById('disputesListContainer');
-      const disputed = state.orders.filter(o => o && (o.disputed || o.status === 'disputed'));
-      if (!disputed.length) {
-        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:20px;">No open payment or delivery disputes.</div>`;
-        return;
-      }
-      wrap.innerHTML = disputed.map(o => `
-        <div class="card" style="border-left:4px solid var(--rose-600);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>${o.id} — ${o.customerName || o.customerEmail}</strong>
-            <span class="status-pill st-disputed">Disputed</span>
-          </div>
-          <div style="font-size:0.8rem; color:var(--rose-600); margin-top:4px;">${o.disputeNote || 'Review required'}</div>
-          <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Total: ${money(o.total)} • ${o.paymentMethod}</div>
-        </div>
-      `).join('');
     }
 
     // =========================================================================
-    // STORE & MERCHANT CATALOG MANAGER
+    // POST ITEMS FOR DIFFERENT SHOPS & SERVICES (Syncs to Customer App)
     // =========================================================================
     function renderCatalogAdmin() {
       const wrap = document.getElementById('catalogAdminContainer');
+      document.getElementById('catalogCountLabel').textContent = `${state.catalog.length} shops/services`;
+
       wrap.innerHTML = state.catalog.map((st, sIdx) => `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
             <div>
-              <strong style="font-size:1rem; color:var(--navy-900);">${st.name}</strong>
-              <div style="font-size:0.76rem; color:var(--muted);">${st.category} • ETA ${st.eta} • Delivery Fee: <strong>${money(st.fee)}</strong></div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-sm" data-add-item="${sIdx}">+ Item</button>
-              <button type="button" class="btn-sm danger" data-del-store="${sIdx}">Delete</button>
+              <strong style="font-size:0.98rem; color:var(--navy-900);">${st.name}</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">${st.category} • ETA ${st.eta || '25 min'} • Fee: <strong>${money(st.fee)}</strong></div>
             </div>
           </div>
 
-          <div style="display:grid; gap:7px;">
+          <div style="display:grid; gap:7px; margin-bottom:10px;">
             ${(st.items || []).map((it, iIdx) => `
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafd; padding:9px 11px; border-radius:11px; border:1px solid #edf2f7;">
-                <div>
-                  <div style="font-size:0.86rem; font-weight:700;">${it.name}</div>
-                  <div style="font-size:0.74rem; color:var(--muted);">${it.desc || ''} • <strong>${money(it.price)}</strong></div>
+                <div style="min-width:0;">
+                  <div style="font-size:0.85rem; font-weight:700;">${it.name}</div>
+                  <div style="font-size:0.73rem; color:var(--muted);">${it.desc || ''} • <strong>${money(it.price)}</strong></div>
                 </div>
                 <div style="display:flex; gap:5px; flex-shrink:0;">
-                  <button type="button" class="btn-sm" data-edit-price="${sIdx}:${iIdx}">Edit Price</button>
-                  <button type="button" class="btn-sm danger" data-del-item="${sIdx}:${iIdx}">✕</button>
+                  <button type="button" class="btn-mob" style="padding:6px 9px;width:auto;" data-edit-price="${sIdx}:${iIdx}">Edit</button>
+                  <button type="button" class="btn-mob danger" style="padding:6px 9px;width:auto;" data-del-item="${sIdx}:${iIdx}">✕</button>
                 </div>
               </div>
             `).join('')}
+          </div>
+
+          <div class="btn-grid-2" style="margin-top:0;">
+            <button type="button" class="btn-mob primary" data-add-item="${sIdx}">+ Post Item to Shop</button>
+            <button type="button" class="btn-mob danger" data-del-store="${sIdx}">Remove Shop</button>
           </div>
         </div>
       `).join('');
@@ -1045,7 +1134,7 @@
           state.catalog.splice(Number(btn.dataset.delStore), 1);
           saveLocal();
           renderCatalogAdmin();
-          showToast('Store removed — tap Publish to Cloud to sync');
+          showToast('Shop removed — tap Publish Live to App');
         });
       });
 
@@ -1065,22 +1154,27 @@
           const item = state.catalog[sIdx].items[iIdx];
           openAdminModal(`Edit Item — ${item.name}`, `
             <div class="field">
-              <label for="editItemName">Item Name</label>
+              <label for="editItemName">Item / Service Name</label>
               <input type="text" id="editItemName" value="${item.name.replace(/"/g, '&quot;')}" />
+            </div>
+            <div class="field">
+              <label for="editItemDesc">Description</label>
+              <input type="text" id="editItemDesc" value="${(item.desc || '').replace(/"/g, '&quot;')}" />
             </div>
             <div class="field">
               <label for="editItemPrice">Price (ETB)</label>
               <input type="number" id="editItemPrice" value="${item.price}" min="1" step="1" />
             </div>
-            <button type="button" class="btn-primary" id="saveItemEditBtn">Save Changes</button>
+            <button type="button" class="btn-primary" id="saveItemEditBtn">Save Item</button>
           `, (modalEl) => {
             modalEl.querySelector('#saveItemEditBtn').addEventListener('click', () => {
               item.name = modalEl.querySelector('#editItemName').value.trim() || item.name;
+              item.desc = modalEl.querySelector('#editItemDesc').value.trim();
               item.price = Number(modalEl.querySelector('#editItemPrice').value) || item.price;
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
-              showToast('Price updated — tap Publish to Cloud');
+              showToast('Item updated — tap Publish Live to App');
             });
           });
         });
@@ -1089,20 +1183,20 @@
       wrap.querySelectorAll('[data-add-item]').forEach(btn => {
         btn.addEventListener('click', () => {
           const sIdx = Number(btn.dataset.addItem);
-          openAdminModal(`Add Item to ${state.catalog[sIdx].name}`, `
+          openAdminModal(`Post Item to ${state.catalog[sIdx].name}`, `
             <div class="field">
-              <label for="newItemName">Item Name</label>
-              <input type="text" id="newItemName" placeholder="e.g., Kitfo Special" />
+              <label for="newItemName">Item / Service Name</label>
+              <input type="text" id="newItemName" placeholder="e.g., Special Kitfo or A4 Print Pack" />
             </div>
             <div class="field">
               <label for="newItemDesc">Description</label>
-              <input type="text" id="newItemDesc" placeholder="Short item details" />
+              <input type="text" id="newItemDesc" placeholder="Details shown to customers" />
             </div>
             <div class="field">
               <label for="newItemPrice">Price (ETB)</label>
               <input type="number" id="newItemPrice" placeholder="350" min="1" />
             </div>
-            <button type="button" class="btn-primary" id="createItemBtn">Add Item</button>
+            <button type="button" class="btn-primary" id="createItemBtn">Add Item to Shop</button>
           `, (modalEl) => {
             modalEl.querySelector('#createItemBtn').addEventListener('click', () => {
               const name = modalEl.querySelector('#newItemName').value.trim();
@@ -1116,7 +1210,7 @@
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
-              showToast('Item added');
+              showToast('Item added — tap Publish Live to App');
             });
           });
         });
@@ -1124,13 +1218,13 @@
     }
 
     document.getElementById('addStoreModalBtn').addEventListener('click', () => {
-      openAdminModal('Add New Merchant / Store', `
+      openAdminModal('Post New Shop or Service', `
         <div class="field">
-          <label for="newStoreName">Store / Merchant Name</label>
+          <label for="newStoreName">Shop / Restaurant / Service Name</label>
           <input type="text" id="newStoreName" placeholder="e.g., Adama Habesha Restaurant" />
         </div>
         <div class="field">
-          <label for="newStoreCat">Category</label>
+          <label for="newStoreCat">Service Category</label>
           <select id="newStoreCat">
             <option value="Food">Food</option>
             <option value="Groceries">Groceries</option>
@@ -1139,24 +1233,29 @@
           </select>
         </div>
         <div class="field">
+          <label for="newStoreEta">Estimated Delivery Time</label>
+          <input type="text" id="newStoreEta" value="20–30 min" />
+        </div>
+        <div class="field">
           <label for="newStoreFee">Delivery Fee (ETB)</label>
           <input type="number" id="newStoreFee" value="60" min="0" />
         </div>
-        <button type="button" class="btn-primary" id="createStoreBtn">Create Store</button>
+        <button type="button" class="btn-primary" id="createStoreBtn">Create Shop / Service</button>
       `, (modalEl) => {
         modalEl.querySelector('#createStoreBtn').addEventListener('click', () => {
           const name = modalEl.querySelector('#newStoreName').value.trim();
           const category = modalEl.querySelector('#newStoreCat').value;
+          const eta = modalEl.querySelector('#newStoreEta').value.trim() || '20–30 min';
           const fee = Number(modalEl.querySelector('#newStoreFee').value) || 60;
           if (!name) {
-            showToast('Enter store name');
+            showToast('Enter shop or service name');
             return;
           }
           state.catalog.push({
             id: 'st_' + Date.now(),
             name,
             category,
-            eta: '20–30 min',
+            eta,
             rating: '5.0',
             fee,
             active: true,
@@ -1165,7 +1264,7 @@
           saveLocal();
           renderCatalogAdmin();
           closeAdminModal();
-          showToast('Store added — tap Publish to Cloud');
+          showToast('Shop created — add items and tap Publish Live to App');
         });
       });
     });
@@ -1177,14 +1276,14 @@
           updatedBy: state.admin.email,
           updatedAt: Date.now()
         });
-        showToast('Store catalog published to Supabase (ergaa_catalog_feed)');
+        showToast('Catalog published live to Customer App!');
       } catch (_) {
-        showToast('Failed to publish catalog to Supabase');
+        showToast('Failed to publish catalog — check connection');
       }
     });
 
     // =========================================================================
-    // SUPABASE DATABASE INSPECTOR (galmee_user_data)
+    // SUPABASE DATABASE INSPECTOR & EMAILJS SUPPORT
     // =========================================================================
     function renderDbRows() {
       const wrap = document.getElementById('dbRowsContainer');
@@ -1192,29 +1291,25 @@
       const rows = state.dbRows.filter(r => !q || (r.user_email || '').toLowerCase().includes(q));
 
       if (!rows.length) {
-        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:22px;">No matching rows in <code>galmee_user_data</code>.</div>`;
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:20px;">No matching rows in <code>galmee_user_data</code>.</div>`;
         return;
       }
 
       wrap.innerHTML = rows.map(r => {
         const key = r.user_email || '';
-        let roleTag = 'Ledger / Other';
+        let roleTag = 'Ledger / Data';
         if (key === ORDERS_FEED_KEY) roleTag = 'Live Orders Feed';
-        else if (key === CATALOG_FEED_KEY) roleTag = 'Store Catalog';
+        else if (key === CATALOG_FEED_KEY) roleTag = 'Published Catalog';
         else if (key.startsWith('ergaa_customer:')) roleTag = 'Customer';
         else if (key.startsWith('ergaa_provider:')) roleTag = 'Rider / Provider';
 
         return `
-          <div class="card" style="padding:12px 14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div style="min-width:0;">
-                <div style="font-size:0.84rem; font-weight:800; color:var(--navy-900); word-break:break-all;">${key}</div>
-                <div style="font-size:0.72rem; color:var(--muted);">${roleTag} • Updated: ${r.updated_at ? new Date(r.updated_at).toLocaleString() : '-'}</div>
-              </div>
-              <div style="display:flex; gap:5px; flex-shrink:0;">
-                <button type="button" class="btn-sm" data-view-row="${encodeURIComponent(key)}">JSON</button>
-                <button type="button" class="btn-sm danger" data-del-row="${encodeURIComponent(key)}">Delete</button>
-              </div>
+          <div class="card" style="padding:12px;">
+            <div style="font-size:0.83rem; font-weight:800; color:var(--navy-900); word-break:break-all;">${key}</div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${roleTag} • ${r.updated_at ? new Date(r.updated_at).toLocaleString() : '-'}</div>
+            <div class="btn-grid-2">
+              <button type="button" class="btn-mob" data-view-row="${encodeURIComponent(key)}">View JSON</button>
+              <button type="button" class="btn-mob danger" data-del-row="${encodeURIComponent(key)}">Delete Row</button>
             </div>
           </div>
         `;
@@ -1224,8 +1319,8 @@
         btn.addEventListener('click', () => {
           const key = decodeURIComponent(btn.dataset.viewRow);
           const row = state.dbRows.find(x => x.user_email === key);
-          openAdminModal(`Row Payload — ${key}`, `
-            <pre style="background:#091738;color:#e2e8f0;padding:12px;border-radius:12px;font-size:0.74rem;overflow-x:auto;max-height:55dvh;">${JSON.stringify(row ? row.payload : {}, null, 2)}</pre>
+          openAdminModal(`Row — ${key}`, `
+            <pre style="background:#091738;color:#e2e8f0;padding:12px;border-radius:12px;font-size:0.72rem;overflow-x:auto;max-height:55dvh;">${JSON.stringify(row ? row.payload : {}, null, 2)}</pre>
           `);
         });
       });
@@ -1236,11 +1331,10 @@
           try {
             await cloudDeleteRow(key);
             state.dbRows = state.dbRows.filter(x => x.user_email !== key);
-            renderKpis();
             renderDbRows();
-            showToast(`Deleted row: ${key}`);
+            showToast(`Deleted: ${key}`);
           } catch (_) {
-            showToast('Could not delete row (check RLS policy)');
+            showToast('Could not delete row');
           }
         });
       });
@@ -1249,9 +1343,6 @@
     document.getElementById('dbSearchInput').addEventListener('input', renderDbRows);
     document.getElementById('reloadDbRowsBtn').addEventListener('click', () => refreshPlatformData(false));
 
-    // =========================================================================
-    // EMAILJS SUPPORT DISPATCHER & AUTH
-    // =========================================================================
     async function dispatchEmailJS(toEmail, toName, codeOrRef) {
       const payload = {
         service_id: EMAILJS_CFG.serviceId,
@@ -1289,16 +1380,18 @@
       btn.textContent = 'Sending...';
       try {
         await dispatchEmailJS(toEmail, toName, codeVal);
-        showToast(`Email sent to ${toEmail} via EmailJS`);
+        showToast(`Email sent to ${toEmail}`);
       } catch (err) {
-        showToast(`EmailJS error: ${err.message || 'failed'}`);
+        showToast(`EmailJS notice: ${err.message || 'failed'}`);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Send Email via EmailJS';
       }
     });
 
-    // Admin Login
+    // =========================================================================
+    // AUTHENTICATION & SETTINGS HANDLERS
+    // =========================================================================
     let pendingAdmin = null;
     let generatedAdminOtp = '';
 
@@ -1360,9 +1453,6 @@
       document.getElementById('authForm').style.display = 'block';
     });
 
-    // =========================================================================
-    // MODAL & SETTINGS HANDLERS
-    // =========================================================================
     const adminModal = document.getElementById('adminModal');
     const adminModalTitle = document.getElementById('adminModalTitle');
     const adminModalBody = document.getElementById('adminModalBody');
@@ -1377,7 +1467,7 @@
     document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
 
     document.getElementById('currencyRow').addEventListener('click', () => {
-      openAdminModal('Select Reporting Currency', ['ETB', 'USD', 'EUR'].map(c => `
+      openAdminModal('Select Currency', ['ETB', 'USD', 'EUR'].map(c => `
         <button type="button" class="option-pill-btn ${state.settings.currency === c ? 'active' : ''}" data-cur="${c}">
           <span>${c}</span><span>${state.settings.currency === c ? '✓' : ''}</span>
         </button>
@@ -1416,7 +1506,7 @@
     });
 
     document.getElementById('exportAllCsvRow').addEventListener('click', () => {
-      const headers = ['order_id', 'date_iso', 'customer_name', 'customer_phone', 'address', 'rider_name', 'payment_method', 'payment_ref', 'payment_verified', 'total_etb', 'status', 'disputed'];
+      const headers = ['order_id', 'date_iso', 'customer_name', 'customer_phone', 'address', 'rider_name', 'payment_method', 'total_etb', 'status', 'admin_confirmed', 'disputed', 'dispute_note'];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = [headers.join(',')];
       state.orders.forEach(o => {
@@ -1428,27 +1518,27 @@
           o.address || '',
           o.providerName || '',
           o.paymentMethod || '',
-          o.paymentRef || '',
-          o.paymentVerified ? 'yes' : 'no',
           o.total || 0,
           o.status || '',
-          o.disputed ? 'yes' : 'no'
+          o.adminDeliveryConfirmed ? 'yes' : 'no',
+          o.disputed ? 'yes' : 'no',
+          o.disputeNote || ''
         ].map(esc).join(','));
       });
       const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ergaa-platform-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `ergaa-admin-audit-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('Platform CSV ledger downloaded');
+      showToast('Audit CSV downloaded');
     });
 
     document.getElementById('pinLockRow').addEventListener('click', () => {
-      openAdminModal(state.settings.pinCode ? 'Manage Admin PIN' : 'Set up 4-Digit Admin PIN', `
+      openAdminModal(state.settings.pinCode ? 'Manage Admin PIN' : 'Set up 4-Digit PIN', `
         <div class="field">
           <label for="newPinInput">4-Digit PIN</label>
           <input type="password" id="newPinInput" class="otp-input" maxlength="4" inputmode="numeric" placeholder="0000" />
@@ -1531,7 +1621,6 @@
       renderAdminOrders();
       renderCatalogAdmin();
       renderDbRows();
-      renderDisputes();
 
       if (state.settings.pinCode) {
         document.getElementById('pinLockOverlay').classList.add('open');
@@ -1543,7 +1632,7 @@
       if (state.admin && document.visibilityState === 'visible') {
         refreshPlatformData(true);
       }
-    }, 10000);
+    }, 8000);
 
     if (state.admin && state.admin.email) {
       enterAdminConsole();

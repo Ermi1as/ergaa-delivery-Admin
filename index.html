@@ -1075,6 +1075,7 @@
               <span class="status-pill ${stCls}">${stLabel}</span>
             </div>
 
+            <div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px;">${(o.items || []).filter(i => i.image).map(i => `<img src="${i.image}" alt="${i.name}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;" />`).join('')}</div>
             <div style="font-size:0.85rem; font-weight:700; margin-top:6px;">${itemsSummary}</div>
 
             <div class="meta-box">
@@ -1201,27 +1202,68 @@
     }
 
     // =========================================================================
-    // POST ITEMS FOR DIFFERENT SHOPS & SERVICES (Syncs to Customer App)
+    // POST ITEMS & UPLOAD PICTURES FOR SHOPS & SERVICES (Syncs to Customer & Rider)
     // =========================================================================
+
+    function compressImageFileToDataUrl(file, maxDim = 320, quality = 0.76) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          reject(new Error('Please select a valid image file'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image format'));
+          img.onload = () => {
+            let w = img.width || 320;
+            let h = img.height || 320;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = '';
+            try { dataUrl = canvas.toDataURL('image/webp', quality); } catch (_) {}
+            if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     function renderCatalogAdmin() {
       const wrap = document.getElementById('catalogAdminContainer');
       document.getElementById('catalogCountLabel').textContent = `${state.catalog.length} shops/services`;
 
       wrap.innerHTML = state.catalog.map((st, sIdx) => `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
-            <div>
-              <strong style="font-size:0.98rem; color:var(--navy-900);">${st.name}</strong>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            ${st.image ? `<img src="${st.image}" alt="${st.name}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);" />` : `<div style="width:52px;height:52px;border-radius:12px;background:#eef4ff;color:var(--navy-800);display:grid;place-items:center;font-weight:800;font-size:1.1rem;flex-shrink:0;">🏪</div>`}
+            <div style="min-width:0;flex:1;">
+              <strong style="font-size:0.98rem; color:var(--navy-900); display:block;">${st.name}</strong>
               <div style="font-size:0.75rem; color:var(--muted);">${st.category} • ETA ${st.eta || '25 min'} • Fee: <strong>${money(st.fee)}</strong></div>
             </div>
           </div>
 
-          <div style="display:grid; gap:7px; margin-bottom:10px;">
+          <div style="display:grid; gap:8px; margin-bottom:10px;">
             ${(st.items || []).map((it, iIdx) => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafd; padding:9px 11px; border-radius:11px; border:1px solid #edf2f7;">
-                <div style="min-width:0;">
-                  <div style="font-size:0.85rem; font-weight:700;">${it.name}</div>
-                  <div style="font-size:0.73rem; color:var(--muted);">${it.desc || ''} • <strong>${money(it.price)}</strong></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:9px; background:#f8fafd; padding:9px 11px; border-radius:12px; border:1px solid #edf2f7;">
+                <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
+                  ${it.image ? `<img src="${it.image}" alt="${it.name}" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid var(--border);" />` : `<div style="width:46px;height:46px;border-radius:10px;background:#e2e8f0;color:#475569;display:grid;place-items:center;font-size:1.1rem;flex-shrink:0;">📦</div>`}
+                  <div style="min-width:0;">
+                    <div style="font-size:0.85rem; font-weight:700;">${it.name}</div>
+                    <div style="font-size:0.73rem; color:var(--muted);">${it.desc || ''} • <strong>${money(it.price)}</strong></div>
+                  </div>
                 </div>
                 <div style="display:flex; gap:5px; flex-shrink:0;">
                   <button type="button" class="btn-mob" style="padding:6px 9px;width:auto;" data-edit-price="${sIdx}:${iIdx}">Edit</button>
@@ -1232,7 +1274,7 @@
           </div>
 
           <div class="btn-grid-2" style="margin-top:0;">
-            <button type="button" class="btn-mob primary" data-add-item="${sIdx}">+ Post Item to Shop</button>
+            <button type="button" class="btn-mob primary" data-add-item="${sIdx}">+ Post Item &amp; Photo</button>
             <button type="button" class="btn-mob danger" data-del-store="${sIdx}">Remove Shop</button>
           </div>
         </div>
@@ -1261,7 +1303,16 @@
         btn.addEventListener('click', () => {
           const [sIdx, iIdx] = btn.dataset.editPrice.split(':').map(Number);
           const item = state.catalog[sIdx].items[iIdx];
+          let stagedImg = item.image || '';
           openAdminModal(`Edit Item — ${item.name}`, `
+            <div class="field">
+              <label for="editItemPhoto">Item Picture (Upload Photo)</label>
+              <input type="file" id="editItemPhoto" accept="image/*" />
+              <div id="editItemPreviewWrap" style="margin-top:8px;display:${stagedImg ? 'flex' : 'none'};align-items:center;gap:10px;">
+                <img id="editItemPreviewImg" src="${stagedImg}" alt="Preview" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);" />
+                <button type="button" class="btn-mob danger" id="clearEditImgBtn" style="width:auto;padding:6px 10px;">Remove Photo</button>
+              </div>
+            </div>
             <div class="field">
               <label for="editItemName">Item / Service Name</label>
               <input type="text" id="editItemName" value="${item.name.replace(/"/g, '&quot;')}" />
@@ -1276,10 +1327,31 @@
             </div>
             <button type="button" class="btn-primary" id="saveItemEditBtn">Save Item</button>
           `, (modalEl) => {
+            const fileInp = modalEl.querySelector('#editItemPhoto');
+            const prevWrap = modalEl.querySelector('#editItemPreviewWrap');
+            const prevImg = modalEl.querySelector('#editItemPreviewImg');
+            fileInp.addEventListener('change', async (e) => {
+              const f = e.target.files && e.target.files[0];
+              if (!f) return;
+              try {
+                stagedImg = await compressImageFileToDataUrl(f, 340, 0.78);
+                prevImg.src = stagedImg;
+                prevWrap.style.display = 'flex';
+                showToast('Item picture ready');
+              } catch (err) {
+                showToast(err.message || 'Could not load image');
+              }
+            });
+            modalEl.querySelector('#clearEditImgBtn').addEventListener('click', () => {
+              stagedImg = '';
+              fileInp.value = '';
+              prevWrap.style.display = 'none';
+            });
             modalEl.querySelector('#saveItemEditBtn').addEventListener('click', () => {
               item.name = modalEl.querySelector('#editItemName').value.trim() || item.name;
               item.desc = modalEl.querySelector('#editItemDesc').value.trim();
               item.price = Number(modalEl.querySelector('#editItemPrice').value) || item.price;
+              item.image = stagedImg;
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
@@ -1292,7 +1364,16 @@
       wrap.querySelectorAll('[data-add-item]').forEach(btn => {
         btn.addEventListener('click', () => {
           const sIdx = Number(btn.dataset.addItem);
+          let stagedImg = '';
           openAdminModal(`Post Item to ${state.catalog[sIdx].name}`, `
+            <div class="field">
+              <label for="newItemPhoto">Upload Item Picture</label>
+              <input type="file" id="newItemPhoto" accept="image/*" />
+              <div id="newItemPreviewWrap" style="margin-top:8px;display:none;align-items:center;gap:10px;">
+                <img id="newItemPreviewImg" src="" alt="Preview" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);" />
+                <button type="button" class="btn-mob danger" id="clearNewImgBtn" style="width:auto;padding:6px 10px;">Remove</button>
+              </div>
+            </div>
             <div class="field">
               <label for="newItemName">Item / Service Name</label>
               <input type="text" id="newItemName" placeholder="e.g., Special Kitfo or A4 Print Pack" />
@@ -1307,6 +1388,26 @@
             </div>
             <button type="button" class="btn-primary" id="createItemBtn">Add Item to Shop</button>
           `, (modalEl) => {
+            const fileInp = modalEl.querySelector('#newItemPhoto');
+            const prevWrap = modalEl.querySelector('#newItemPreviewWrap');
+            const prevImg = modalEl.querySelector('#newItemPreviewImg');
+            fileInp.addEventListener('change', async (e) => {
+              const f = e.target.files && e.target.files[0];
+              if (!f) return;
+              try {
+                stagedImg = await compressImageFileToDataUrl(f, 340, 0.78);
+                prevImg.src = stagedImg;
+                prevWrap.style.display = 'flex';
+                showToast('Picture uploaded');
+              } catch (err) {
+                showToast(err.message || 'Could not load image');
+              }
+            });
+            modalEl.querySelector('#clearNewImgBtn').addEventListener('click', () => {
+              stagedImg = '';
+              fileInp.value = '';
+              prevWrap.style.display = 'none';
+            });
             modalEl.querySelector('#createItemBtn').addEventListener('click', () => {
               const name = modalEl.querySelector('#newItemName').value.trim();
               const desc = modalEl.querySelector('#newItemDesc').value.trim();
@@ -1315,7 +1416,7 @@
                 showToast('Enter valid item name and ETB price');
                 return;
               }
-              state.catalog[sIdx].items.push({ id: 'itm_' + Date.now(), name, desc, price });
+              state.catalog[sIdx].items.push({ id: 'itm_' + Date.now(), name, desc, price, image: stagedImg });
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
@@ -1327,7 +1428,16 @@
     }
 
     document.getElementById('addStoreModalBtn').addEventListener('click', () => {
+      let stagedStoreImg = '';
       openAdminModal('Post New Shop or Service', `
+        <div class="field">
+          <label for="newStorePhoto">Upload Shop / Service Cover Picture (Optional)</label>
+          <input type="file" id="newStorePhoto" accept="image/*" />
+          <div id="newStorePreviewWrap" style="margin-top:8px;display:none;align-items:center;gap:10px;">
+            <img id="newStorePreviewImg" src="" alt="Shop Preview" style="width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--border);" />
+            <button type="button" class="btn-mob danger" id="clearStoreImgBtn" style="width:auto;padding:6px 10px;">Remove</button>
+          </div>
+        </div>
         <div class="field">
           <label for="newStoreName">Shop / Restaurant / Service Name</label>
           <input type="text" id="newStoreName" placeholder="e.g., Adama Habesha Restaurant" />
@@ -1351,6 +1461,26 @@
         </div>
         <button type="button" class="btn-primary" id="createStoreBtn">Create Shop / Service</button>
       `, (modalEl) => {
+        const fileInp = modalEl.querySelector('#newStorePhoto');
+        const prevWrap = modalEl.querySelector('#newStorePreviewWrap');
+        const prevImg = modalEl.querySelector('#newStorePreviewImg');
+        fileInp.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            stagedStoreImg = await compressImageFileToDataUrl(f, 340, 0.78);
+            prevImg.src = stagedStoreImg;
+            prevWrap.style.display = 'flex';
+            showToast('Shop picture uploaded');
+          } catch (err) {
+            showToast(err.message || 'Could not load image');
+          }
+        });
+        modalEl.querySelector('#clearStoreImgBtn').addEventListener('click', () => {
+          stagedStoreImg = '';
+          fileInp.value = '';
+          prevWrap.style.display = 'none';
+        });
         modalEl.querySelector('#createStoreBtn').addEventListener('click', () => {
           const name = modalEl.querySelector('#newStoreName').value.trim();
           const category = modalEl.querySelector('#newStoreCat').value;
@@ -1367,6 +1497,7 @@
             eta,
             rating: '5.0',
             fee,
+            image: stagedStoreImg,
             active: true,
             items: []
           });
@@ -1385,9 +1516,9 @@
           updatedBy: state.admin.email,
           updatedAt: Date.now()
         });
-        showToast('Catalog published live to Customer App!');
-      } catch (_) {
-        showToast('Failed to publish catalog — check connection');
+        showToast('Catalog & pictures published live to Customer App!');
+      } catch (err) {
+        showToast('Failed to publish: ' + (err && err.message ? err.message : 'check connection'));
       }
     });
 
@@ -1763,7 +1894,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v10')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v9')) {
             reg.update().catch(() => {});
           }
         });

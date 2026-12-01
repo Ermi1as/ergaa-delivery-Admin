@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Platform admin console for orders, catalog, riders, and cloud sync." />
   <meta name="theme-color" content="#091738" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -941,12 +942,7 @@
 
 
 
-    async function cloudListAllRows() {
-      const url = `${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?select=user_email,payload&limit=500`;
-      const res = await fetch(url, { headers: sbHeaders(), cache: 'no-store' });
-      if (!res.ok) throw new Error('DB list failed');
-      return await res.json();
-    }
+
 
 
     async function refreshPlatformData(silent = true) {
@@ -1902,5 +1898,13 @@
     }
 
   </script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    </script>
 </body>
 </html>

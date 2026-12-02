@@ -1,4 +1,7 @@
 {
+  "v26": [
+    "Removed Auto-Capture SMS setting and handler across the apps"
+  ],
   "v25": [
     "Fixed Supabase order query wildcard (%) and fallback row merge so orders sync across Customer, Rider & Admin"
   ],

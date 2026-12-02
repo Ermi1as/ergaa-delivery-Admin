@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ergaa-admin-v25';
+const CACHE_NAME = 'ergaa-admin-v26';
 const ASSETS = [
   './',
   './index.html',

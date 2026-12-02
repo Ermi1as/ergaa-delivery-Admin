@@ -1,4 +1,10 @@
 {
+  "v23": [
+    "Regenerated complete ergaa-delivery-Admin package (v23) with all fixes, Supabase sync, live agent chat, and PWA assets"
+  ],
+  "v22": [
+    "Bumped Admin build to v22 and ensured Check for Updates clears stale caches and reloads cleanly"
+  ],
   "v21": [
     "Shortened latest-version update notice to 'Up to date'"
   ],

@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ergaa Delivery — Platform Admin Console</title>
+  <title>E Delivery — Platform Admin Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -418,7 +418,7 @@
     <div class="pin-lock-card">
       <div class="brand-badge" style="margin:0 auto 12px;">AD</div>
       <h3 style="font-size:1.1rem; font-weight:800; color:var(--navy-900); margin-bottom:4px;">Admin Security PIN</h3>
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">Enter your 4-digit PIN to unlock Ergaa Admin Console</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">Enter your 4-digit PIN to unlock E Admin Console</p>
       <div class="field">
         <input type="password" id="unlockPinInput" class="otp-input" maxlength="4" inputmode="numeric" placeholder="••••" />
       </div>
@@ -432,15 +432,15 @@
       <div class="brand-row">
         <div class="brand-badge">AD</div>
         <div>
-          <div class="brand-title">Ergaa Platform Admin</div>
+          <div class="brand-title">E Platform Admin</div>
           <div class="brand-sub">Post Shops &amp; Services • Audit &amp; Verify Deliveries</div>
         </div>
       </div>
 
       <form id="authForm">
         <div class="field">
-          <label for="authName">Owner / Admin Name</label>
-          <input type="text" id="authName" placeholder="e.g., Betel Adama (Owner)" />
+          <label for="authName">Admin Name</label>
+          <input type="text" id="authName" placeholder="e.g., E Delivery Admin" />
         </div>
         <div class="field">
           <label for="authEmail">Admin Email Address</label>
@@ -453,11 +453,10 @@
             <button type="button" class="pw-toggle" id="togglePwBtn">Show</button>
           </div>
         </div>
-        <div class="field" style="display:flex; align-items:center; gap:8px;">
-          <input type="checkbox" id="requireOtpChk" style="width:auto;" />
-          <label for="requireOtpChk" style="margin:0; font-weight:600; color:var(--muted);">Verify login with 6-digit EmailJS OTP</label>
+        <div style="font-size:0.75rem; color:var(--muted); background:#f1f5f9; padding:8px 10px; border-radius:10px; margin-bottom:10px;">
+          First-time admin sign-in requires a 6-digit approval OTP sent to <strong>bookkeepingledger3@gmail.com</strong>.
         </div>
-        <button type="submit" class="btn-primary" id="authSubmitBtn">Open Admin Console</button>
+        <button type="submit" class="btn-primary" id="authSubmitBtn">Continue to Admin Console</button>
       </form>
 
       <div id="otpSection" style="display:none; margin-top:12px;">
@@ -482,7 +481,7 @@
       <div class="topbar-row">
         <div class="role-badge">
           <span>🛡️</span>
-          <span>Ergaa Admin Console</span>
+          <span>E Admin Console</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
@@ -1751,8 +1750,8 @@
           to_name: toName || toEmail.split('@')[0],
           otp_code: codeOrRef,
           code: codeOrRef,
-          from_name: 'Ergaa Delivery Admin',
-          app_name: 'Ergaa Delivery'
+          from_name: 'E Delivery Admin',
+          app_name: 'E Delivery'
         }
       };
       if (EMAILJS_CFG.privateKey) payload.accessToken = EMAILJS_CFG.privateKey;
@@ -1799,46 +1798,101 @@
       btn.textContent = pw.type === 'password' ? 'Show' : 'Hide';
     });
 
+    const ADMIN_APPROVER_EMAIL = 'bookkeepingledger3@gmail.com';
+    const APPROVED_ADMINS_KEY = 'ergaa_approved_admins';
+    const LOCAL_APPROVED_KEY = 'ergaa_approved_admins_local_v1';
+
+    function getLocalApprovedAdmins() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_APPROVED_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+
+    function saveLocalApprovedAdmin(email, info) {
+      const map = getLocalApprovedAdmins();
+      map[email] = info;
+      try { localStorage.setItem(LOCAL_APPROVED_KEY, JSON.stringify(map)); } catch (_) {}
+    }
+
+    async function isAdminFirstTimeVerified(email) {
+      const localMap = getLocalApprovedAdmins();
+      if (localMap[email] && localMap[email].verified) return true;
+      try {
+        const remote = await cloudGetRow(APPROVED_ADMINS_KEY).catch(() => null);
+        if (remote && remote.admins && remote.admins[email] && remote.admins[email].verified) {
+          saveLocalApprovedAdmin(email, remote.admins[email]);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function markAdminFirstTimeVerified(email, name) {
+      const record = { email, name, verified: true, verifiedAt: Date.now(), approvedBy: ADMIN_APPROVER_EMAIL };
+      saveLocalApprovedAdmin(email, record);
+      try {
+        const remote = (await cloudGetRow(APPROVED_ADMINS_KEY).catch(() => null)) || { admins: {} };
+        if (!remote.admins || typeof remote.admins !== 'object') remote.admins = {};
+        remote.admins[email] = record;
+        remote.updatedAt = Date.now();
+        await cloudUpsertRow(APPROVED_ADMINS_KEY, remote);
+      } catch (_) {}
+    }
+
     document.getElementById('authForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = document.getElementById('authName').value.trim() || 'Platform Owner';
+      const name = document.getElementById('authName').value.trim() || 'E Delivery Admin';
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
       const password = document.getElementById('authPassword').value;
-      const useOtp = document.getElementById('requireOtpChk').checked;
 
       if (!email || password.length < 6) {
         showToast('Enter valid admin email and 6+ character password');
         return;
       }
 
-      if (!useOtp) {
-        state.admin = { name, email };
-        saveLocal();
-        enterAdminConsole();
-        return;
-      }
-
-      generatedAdminOtp = String(Math.floor(100000 + Math.random() * 900000));
-      pendingAdmin = { name, email };
-      document.getElementById('authForm').style.display = 'none';
-      document.getElementById('otpSection').style.display = 'block';
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
       try {
-        await dispatchEmailJS(email, name, generatedAdminOtp);
-        document.getElementById('otpHintText').textContent = `6-digit code sent to ${email}`;
-        showToast('OTP sent to admin email');
-      } catch (_) {
-        document.getElementById('otpHintText').innerHTML = `Instant admin code: <strong>${generatedAdminOtp}</strong>`;
+        const alreadyVerified = await isAdminFirstTimeVerified(email);
+        if (alreadyVerified) {
+          state.admin = { name, email };
+          saveLocal();
+          enterAdminConsole();
+          return;
+        }
+
+        // First-time admin: send 6-digit approval OTP to bookkeepingledger3@gmail.com
+        generatedAdminOtp = String(Math.floor(100000 + Math.random() * 900000));
+        pendingAdmin = { name, email };
+        document.getElementById('authForm').style.display = 'none';
+        document.getElementById('otpSection').style.display = 'block';
+        document.getElementById('otpCodeInput').value = '';
+        try {
+          await dispatchEmailJS(
+            ADMIN_APPROVER_EMAIL,
+            `Admin Approval (${name} — ${email})`,
+            generatedAdminOtp
+          );
+          document.getElementById('otpHintText').innerHTML =
+            `First-time admin approval code sent to <strong>${ADMIN_APPROVER_EMAIL}</strong> for <strong>${email}</strong>.`;
+          showToast(`OTP sent to ${ADMIN_APPROVER_EMAIL}`);
+        } catch (_) {
+          document.getElementById('otpHintText').innerHTML =
+            `Approval target: <strong>${ADMIN_APPROVER_EMAIL}</strong> • Code: <strong>${generatedAdminOtp}</strong>`;
+        }
+      } finally {
+        btn.disabled = false;
       }
     });
 
-    document.getElementById('verifyOtpBtn').addEventListener('click', () => {
+    document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
       const code = document.getElementById('otpCodeInput').value.trim();
       if (!pendingAdmin || code !== generatedAdminOtp) {
         showToast('Invalid verification code');
         return;
       }
-      state.admin = pendingAdmin;
+      const verifiedAdmin = pendingAdmin;
       pendingAdmin = null;
+      await markAdminFirstTimeVerified(verifiedAdmin.email, verifiedAdmin.name);
+      state.admin = verifiedAdmin;
       saveLocal();
       document.getElementById('otpSection').style.display = 'none';
       document.getElementById('authForm').style.display = 'block';
@@ -2052,11 +2106,11 @@
         .observe(chip, { childList: true, characterData: true, subtree: true });
     })();
   
-    // Auto-unregister any stale Ergaa service workers so updated builds activate immediately
+    // Auto-unregister any stale E service workers so updated builds activate immediately
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v26')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v30')) {
             reg.update().catch(() => {});
           }
         });
@@ -2067,7 +2121,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v26';
+    const APP_BUILD = 'v30';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');
@@ -2286,7 +2340,7 @@
       try {
         await cloudUpsertRow(SUPPORT_PRESENCE_KEY, {
           live: Boolean(adminAgentIsLive),
-          agentName: state.admin.name || 'E Delivery Support',
+          agentName: 'E Delivery Agent',
           agentEmail: state.admin.email || '',
           updatedAt: Date.now()
         });
@@ -2348,7 +2402,7 @@
       let p = (row && row.payload) ? row.payload : await cloudGetRow(key).catch(() => null);
       if (!p) return;
 
-      const agentName = (state.admin && state.admin.name) ? state.admin.name : 'E Delivery Agent';
+      const agentName = 'E Delivery Agent';
       const wasAccepted = p.chatStatus === 'active';
 
       // Ensure agent is marked Live and accept the incoming customer/rider question
@@ -2365,7 +2419,7 @@
           id: 'sys_accept_' + Date.now(),
           from: 'system',
           senderName: agentName,
-          text: `✅ ${agentName} is live and accepted your request. You can start talking now!`,
+          text: `✅ Agent is live and accepted your request. You can start talking now!`,
           ts: Date.now()
         });
       }
@@ -2378,7 +2432,7 @@
 
       openAdminModal(`${roleLabel}: ${p.senderName || key}`, `
         <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:8px 12px; border-radius:12px; font-size:0.78rem; font-weight:800; margin-bottom:8px;">
-          🟢 Live Session Active — Accepted by ${agentName}
+          🟢 Live Session Active — Agent is Live
         </div>
         <div id="adminLiveChatFeed" style="max-height:46dvh; min-height:200px; overflow-y:auto; padding:6px; margin-bottom:10px; display:flex; flex-direction:column; background:#f8fbff; border:1px solid #e2e8f0; border-radius:14px;">
           ${buildAdminChatMessagesHtml(p) || '<div style="color:var(--muted);text-align:center;padding:20px;">Ready to chat.</div>'}

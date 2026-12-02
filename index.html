@@ -562,7 +562,7 @@
         </div>
 
         <div class="sec-head">
-          <h3>Supabase Rows (<code>galmee_user_data</code>)</h3>
+          <h3>Supabase Rows (<code>ergaa-delivery_user_data</code>)</h3>
           <button type="button" id="reloadDbRowsBtn" style="border:none;background:none;color:var(--blue-600);font-weight:700;font-size:0.8rem;cursor:pointer;">↻ Reload</button>
         </div>
         <div class="card" style="padding:10px 12px;">
@@ -727,11 +727,11 @@
 
 
     // =========================================================================
-    // EXACT SUPABASE SYNC ENGINE FOR `galmee_user_data` (Primary Key: `email`)
+    // EXACT SUPABASE SYNC ENGINE FOR `ergaa-delivery_user_data` (Primary Key: `email`)
     // =========================================================================
-    const SUPABASE_URL = 'https://uyygiyblgmkmiuqszfen.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_rUhThrNnTqf5DCqrQuXh3Q_ZZPLwIVv';
-    const CLOUD_TABLE = 'galmee_user_data';
+    const SUPABASE_URL = 'https://qjuolditddurvzuamkka.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_jI6u5vZ5a7f5M47jxE3kwA_ihWGQ6dT';
+    const CLOUD_TABLE = 'ergaa-delivery_user_data';
     const ORDER_PREFIX = 'ergaa_ord:';
     const ORDERS_FEED_KEY = 'ergaa_orders_feed';
     const CATALOG_FEED_KEY = 'ergaa_catalog_feed';
@@ -1617,7 +1617,7 @@
       const rows = state.dbRows.filter(r => !q || (r.user_email || '').toLowerCase().includes(q));
 
       if (!rows.length) {
-        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:20px;">No matching rows in <code>galmee_user_data</code>.</div>`;
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:20px;">No matching rows in <code>ergaa-delivery_user_data</code>.</div>`;
         return;
       }
 
@@ -1980,7 +1980,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v14')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v17')) {
             reg.update().catch(() => {});
           }
         });
@@ -1991,7 +1991,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Silently clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v14';
+    const APP_BUILD = 'v17';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

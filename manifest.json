@@ -1,15 +1,172 @@
 {
-  "name": "Ergaa Delivery — Platform Admin",
+  "id": "./index.html",
+  "name": "Ergaa Delivery - Platform Admin",
   "short_name": "Ergaa Admin",
+  "description": "Platform admin console for live orders, store catalog management, riders, and cloud sync.",
   "start_url": "./index.html",
+  "scope": "./",
+  "lang": "en",
+  "dir": "ltr",
   "display": "standalone",
-  "background_color": "#091738",
-  "theme_color": "#091738",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#4f46e5",
+  "categories": [
+    "shopping",
+    "business",
+    "productivity"
+  ],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%234f46e5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='76' fill='%23ffffff'%3EER%3C/text%3E%3C/svg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshot-mobile.png",
+      "sizes": "540x720",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Ergaa Admin Mobile View"
+    },
+    {
+      "src": "./screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Ergaa Admin Desktop & Tablet View"
+    }
+  ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "edge_side_panel": {
+    "preferred_width": 480
+  },
+  "shortcuts": [
+    {
+      "name": "Orders",
+      "short_name": "Orders",
+      "description": "Manage all customer orders",
+      "url": "./index.html#orders",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "short_name": "Catalog",
+      "description": "Manage stores and menu items",
+      "url": "./index.html#catalog",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Database",
+      "short_name": "Database",
+      "description": "Inspect Supabase cloud records",
+      "url": "./index.html#database",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "name": "Ergaa Admin data",
+      "accept": {
+        "text/csv": [
+          ".csv"
+        ],
+        "application/json": [
+          ".json"
+        ]
+      },
+      "launch_type": "single-client"
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+ergaaadmin",
+      "url": "./index.html?entry=%s"
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "note_taking": {
+    "new_note_url": "./index.html?action=new"
+  },
+  "widgets": [
+    {
+      "name": "Platform Status",
+      "short_name": "Platform Status",
+      "description": "Live orders, active riders, and platform summary",
+      "tag": "ergaa-admin-status",
+      "template": "ergaa-admin-status",
+      "ms_ac_template": "./widgets/status-template.json",
+      "data": "./widgets/status-data.json",
+      "type": "application/json",
+      "auth": false,
+      "update": 3600,
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "./screenshot-mobile.png",
+          "sizes": "540x720",
+          "label": "Platform Status widget"
+        }
+      ]
     }
   ]
 }

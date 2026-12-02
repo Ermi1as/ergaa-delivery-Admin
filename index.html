@@ -276,7 +276,7 @@
       border-top: 1px solid var(--border);
       box-shadow: 0 -4px 16px rgba(9, 23, 56, 0.08);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 4px;
       padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
     }
@@ -540,18 +540,18 @@
         <div id="catalogAdminContainer"></div>
       </section>
 
-      <!-- TAB 3: DIRECT MESSAGES, CLOUD DATABASE & EMAILJS SUPPORT -->
-      <section id="tab-cloud" class="tab-panel">
+      <!-- TAB 3: DIRECT MESSAGES (SEPARATED FROM ORDERS & CLOUD) -->
+      <section id="tab-messages" class="tab-panel">
         <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(135deg,#ecfdf5,#eff6ff); border:1.5px solid #a7f3d0;">
           <div>
             <div style="font-size:0.88rem; font-weight:800; color:#065f46;" id="agentLiveBannerTitle">🟢 Support Agent Status: LIVE</div>
-            <div style="font-size:0.74rem; color:#047857;" id="agentLiveBannerSub">Customers &amp; riders see you are live. Tap Accept to start talking.</div>
+            <div style="font-size:0.74rem; color:#047857;" id="agentLiveBannerSub">Customers &amp; riders see Agent is live. Tap Accept to start talking.</div>
           </div>
           <button type="button" id="toggleAgentLiveBtn" class="btn-primary" style="width:auto; padding:8px 13px; font-size:0.78rem; background:#059669;">Go Offline</button>
         </div>
 
         <div class="sec-head">
-          <h3>💬 Live Queue &amp; Direct Messages</h3>
+          <h3>💬 Direct Messages (Customers &amp; Riders)</h3>
           <button type="button" id="refreshChatsBtn" style="border:none;background:none;color:var(--blue-600);font-weight:700;font-size:0.8rem;cursor:pointer;">↻ Refresh</button>
         </div>
         <div style="display:flex; gap:6px; margin-bottom:10px;" id="chatRoleFilterBar">
@@ -560,6 +560,33 @@
           <button type="button" class="chip-btn" data-chat-role="provider">Riders</button>
         </div>
         <div id="adminChatThreadsContainer" style="margin-bottom:16px;"></div>
+      </section>
+
+      <!-- TAB 4: PAYMENT ACCOUNTS, CLOUD DATABASE & EMAILJS -->
+      <section id="tab-cloud" class="tab-panel">
+        <div class="sec-head">
+          <h3>💳 Customer Checkout Payment Accounts</h3>
+          <span style="font-size:0.74rem; color:var(--muted);">Live in Customer App</span>
+        </div>
+        <div class="card">
+          <div class="field">
+            <label for="adminTelebirrNumInput">Telebirr Number</label>
+            <input type="text" id="adminTelebirrNumInput" placeholder="+251 902 682 361" />
+          </div>
+          <div class="field">
+            <label for="adminTelebirrNameInput">Telebirr Account Name</label>
+            <input type="text" id="adminTelebirrNameInput" placeholder="E Delivery" />
+          </div>
+          <div class="field">
+            <label for="adminCbeAccInput">CBE Account Number</label>
+            <input type="text" id="adminCbeAccInput" placeholder="1000482917365" />
+          </div>
+          <div class="field">
+            <label for="adminCbeNameInput">CBE Account Holder Name</label>
+            <input type="text" id="adminCbeNameInput" placeholder="E Delivery" />
+          </div>
+          <button type="button" class="btn-primary" id="savePaymentAccountsBtn">Save &amp; Sync Payment Info</button>
+        </div>
 
         <div class="sec-head">
           <h3>Support &amp; EmailJS Resolution</h3>
@@ -700,17 +727,21 @@
     <nav class="bottom-nav">
       <button type="button" class="nav-btn active" data-tab="orders">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>Trace &amp; Audit</span>
+        <span>Orders</span>
         <span class="nav-badge" id="disputeBadge" style="display:none;">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="messages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Messages</span>
+        <span class="nav-badge" id="unreadChatBadge" style="display:none;">0</span>
       </button>
       <button type="button" class="nav-btn" data-tab="catalog">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span>Post Items</span>
       </button>
       <button type="button" class="nav-btn" data-tab="cloud">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Inbox &amp; Cloud</span>
-        <span class="nav-badge" id="unreadChatBadge" style="display:none;">0</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span>Cloud &amp; Pay</span>
       </button>
       <button type="button" class="nav-btn" data-tab="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1128,6 +1159,7 @@
         renderCatalogAdmin();
         renderDbRows();
         renderAdminChatThreads();
+        populateAdminPaymentAccountInputs();
 
         if (chip) {
           chip.textContent = 'Synced';
@@ -1220,45 +1252,61 @@
           auditBanner = `<div class="audit-banner wait">🔎 Rider Marked Delivered — Pending Admin &amp; Customer Receipt Verification</div>`;
         }
 
+        const isExp = Boolean(window.__expandedAdminReceipts && window.__expandedAdminReceipts[o.id]);
         return `
-          <div class="card ${isDisputed ? 'dispute-alert' : (o.adminDeliveryConfirmed ? 'verified-ok' : '')}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <strong style="font-size:0.95rem; color:var(--navy-900);">${o.id}</strong>
-                <div style="font-size:0.73rem; color:var(--muted);">${toEthiopianDateTime(o.createdAt)}</div>
+          <div class="card ${isDisputed ? 'dispute-alert' : (o.adminDeliveryConfirmed ? 'verified-ok' : '')}" style="padding:13px 15px;">
+            <div data-admin-toggle-receipt="${o.id}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; user-select:none;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:0.9rem; color:var(--blue-600); font-weight:800;">🧾</span>
+                <strong style="font-size:0.98rem; color:var(--navy-900); letter-spacing:0.02em;">${o.id}</strong>
               </div>
-              <span class="status-pill ${stCls}">${stLabel}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="status-pill ${stCls}">${stLabel}</span>
+                <span style="font-size:0.85rem; color:var(--muted); font-weight:800;">${isExp ? '▴' : '▾'}</span>
+              </div>
             </div>
 
-            <div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px;">${(o.items || []).filter(i => i.image).map(i => `<img src="${i.image}" alt="${i.name}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;" />`).join('')}</div>
-            <div style="font-size:0.85rem; font-weight:700; margin-top:6px;">${itemsSummary}</div>
+            <div style="display:${isExp ? 'block' : 'none'}; margin-top:11px; padding-top:11px; border-top:1px solid #e2e8f0;">
+              <div style="font-size:0.73rem; color:var(--muted); margin-bottom:6px;">${toEthiopianDateTime(o.createdAt)}</div>
+              <div style="display:flex;gap:6px;overflow-x:auto;margin-top:4px;">${(o.items || []).filter(i => i.image).map(i => `<img src="${i.image}" alt="${i.name}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;" />`).join('')}</div>
+              <div style="font-size:0.85rem; font-weight:700; margin-top:6px;">${itemsSummary}</div>
 
-            <div class="meta-box">
-              <div>👤 <strong>Customer:</strong> ${o.customerName || '-'} • <a href="tel:${o.customerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.customerPhone || '-'}</a></div>
-              <div>📍 <strong>Drop-off:</strong> ${o.address} ${o.city ? '(' + o.city + ')' : ''}</div>
-              <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} • <a href="tel:${o.providerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.providerPhone || ''}</a>` : 'Waiting for Rider'} • 🔐 PIN: <strong>${o.handoverPin || '----'}</strong></div>
-              <div>💳 <strong>Payment:</strong> ${o.paymentMethod}${o.paymentRef ? ' • Ref: ' + o.paymentRef : ''} • <strong>${money(o.total)}</strong> ${o.paymentVerified ? '✅' : ''}</div>
-            </div>
+              <div class="meta-box">
+                <div>👤 <strong>Customer:</strong> ${o.customerName || '-'} • <a href="tel:${o.customerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.customerPhone || '-'}</a></div>
+                <div>📍 <strong>Drop-off:</strong> ${o.address} ${o.city ? '(' + o.city + ')' : ''}</div>
+                <div>🛵 <strong>Rider:</strong> ${o.providerName ? `${o.providerName} • <a href="tel:${o.providerPhone || ''}" style="color:var(--blue-600);font-weight:700;text-decoration:none;">📞 ${o.providerPhone || ''}</a>` : 'Waiting for Rider'} • 🔐 PIN: <strong>${o.handoverPin || '----'}</strong></div>
+                <div>💳 <strong>Payment:</strong> ${o.paymentMethod}${o.paymentRef ? ' • Ref: ' + o.paymentRef : ''} • <strong>${money(o.total)}</strong> ${o.paymentVerified ? '✅' : ''}</div>
+              </div>
 
-            ${auditBanner}
+              ${auditBanner}
 
-            <div class="btn-grid-2">
-              <button type="button" class="btn-mob emerald" data-confirm-recv="${o.id}">
-                ${o.adminDeliveryConfirmed ? '✓ Receipt Confirmed' : '✅ Confirm Delivered'}
-              </button>
-              <button type="button" class="btn-mob danger" data-not-recv="${o.id}">
-                ${isDisputed ? '✓ Resolve Dispute' : '⚠️ Not Received'}
-              </button>
-              <button type="button" class="btn-mob primary" data-verify-pay="${o.id}">
-                ${o.paymentVerified ? '✓ Payment Checked' : '💳 Verify Payment'}
-              </button>
-              <button type="button" class="btn-mob" data-force-status="${o.id}">
-                🔄 Override Status
-              </button>
+              <div class="btn-grid-2">
+                <button type="button" class="btn-mob emerald" data-confirm-recv="${o.id}">
+                  ${o.adminDeliveryConfirmed ? '✓ Receipt Confirmed' : '✅ Confirm Delivered'}
+                </button>
+                <button type="button" class="btn-mob danger" data-not-recv="${o.id}">
+                  ${isDisputed ? '✓ Resolve Dispute' : '⚠️ Not Received'}
+                </button>
+                <button type="button" class="btn-mob primary" data-verify-pay="${o.id}">
+                  ${o.paymentVerified ? '✓ Payment Checked' : '💳 Verify Payment'}
+                </button>
+                <button type="button" class="btn-mob" data-force-status="${o.id}">
+                  🔄 Override Status
+                </button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
+
+      window.__expandedAdminReceipts = window.__expandedAdminReceipts || {};
+      wrap.querySelectorAll('[data-admin-toggle-receipt]').forEach(hdr => {
+        hdr.addEventListener('click', () => {
+          const id = hdr.dataset.adminToggleReceipt;
+          window.__expandedAdminReceipts[id] = !window.__expandedAdminReceipts[id];
+          renderAdminOrders();
+        });
+      });
 
       // 1. Confirm Customer Actually Received Item
       wrap.querySelectorAll('[data-confirm-recv]').forEach(btn => {
@@ -1677,6 +1725,48 @@
       }
     });
 
+
+    const PAYMENT_INFO_KEY = 'ergaa_payment_info';
+    function populateAdminPaymentAccountInputs() {
+      const row = (state.dbRows || []).find(r => r.user_email === PAYMENT_INFO_KEY);
+      const cfg = (row && row.payload) || {
+        telebirrNumber: '+251 902 682 361',
+        telebirrName: 'E Delivery',
+        cbeAccount: '1000482917365',
+        cbeName: 'E Delivery'
+      };
+      const tNum = document.getElementById('adminTelebirrNumInput');
+      const tNam = document.getElementById('adminTelebirrNameInput');
+      const cAcc = document.getElementById('adminCbeAccInput');
+      const cNam = document.getElementById('adminCbeNameInput');
+      if (tNum && !tNum.value) tNum.value = cfg.telebirrNumber || '';
+      if (tNam && !tNam.value) tNam.value = cfg.telebirrName || '';
+      if (cAcc && !cAcc.value) cAcc.value = cfg.cbeAccount || '';
+      if (cNam && !cNam.value) cNam.value = cfg.cbeName || '';
+    }
+
+    const savePayAccBtn = document.getElementById('savePaymentAccountsBtn');
+    if (savePayAccBtn) {
+      savePayAccBtn.addEventListener('click', async () => {
+        const payload = {
+          telebirrNumber: (document.getElementById('adminTelebirrNumInput')?.value || '').trim() || '+251 902 682 361',
+          telebirrName: (document.getElementById('adminTelebirrNameInput')?.value || '').trim() || 'E Delivery',
+          cbeAccount: (document.getElementById('adminCbeAccInput')?.value || '').trim() || '1000482917365',
+          cbeName: (document.getElementById('adminCbeNameInput')?.value || '').trim() || 'E Delivery',
+          updatedAt: Date.now()
+        };
+        savePayAccBtn.disabled = true;
+        try {
+          await cloudUpsertRow(PAYMENT_INFO_KEY, payload);
+          showToast('Payment accounts saved & synced');
+        } catch (_) {
+          showToast('Failed to save payment info');
+        } finally {
+          savePayAccBtn.disabled = false;
+        }
+      });
+    }
+
     // =========================================================================
     // SUPABASE DATABASE INSPECTOR & EMAILJS SUPPORT
     // =========================================================================
@@ -1728,6 +1818,7 @@
             state.dbRows = state.dbRows.filter(x => x.user_email !== key);
             renderDbRows();
         renderAdminChatThreads();
+        populateAdminPaymentAccountInputs();
             showToast(`Deleted: ${key}`);
           } catch (_) {
             showToast('Could not delete row');
@@ -2073,6 +2164,7 @@
       renderCatalogAdmin();
       renderDbRows();
         renderAdminChatThreads();
+        populateAdminPaymentAccountInputs();
 
       if (state.settings.pinCode) {
         document.getElementById('pinLockOverlay').classList.add('open');
@@ -2110,7 +2202,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v30')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v31')) {
             reg.update().catch(() => {});
           }
         });
@@ -2121,7 +2213,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v30';
+    const APP_BUILD = 'v31';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

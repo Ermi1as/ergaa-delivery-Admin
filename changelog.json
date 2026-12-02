@@ -1,4 +1,12 @@
 {
+  "v19": [
+    "Added Live Support Agent toggle & presence heartbeat",
+    "Added Accept & Start Chat handshake for incoming Customer and Rider questions with 2.5s live conversation sync"
+  ],
+  "v18": [
+    "Added Direct Messages inbox and live reply modal for Customers and Riders",
+    "Increased base interface text size for improved readability"
+  ],
   "v17": [
     "Updated Supabase project URL and publishable API key"
   ],

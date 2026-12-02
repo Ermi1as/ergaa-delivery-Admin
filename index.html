@@ -34,7 +34,7 @@
       --border: #e2e8f0;
       --radius-lg: 18px;
       --shadow: 0 6px 20px rgba(15, 37, 87, 0.06);
-      --app-scale: 1;
+      --app-scale: 1.07;
       --phone-max: 480px;
     }
 
@@ -484,7 +484,10 @@
           <span>🛡️</span>
           <span>Ergaa Admin Console</span>
         </div>
-        <button type="button" class="sync-chip" id="cloudSyncChip">Synced</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
+          <button type="button" class="sync-chip" id="cloudSyncChip">Synced</button>
+        </div>
       </div>
     </header>
 
@@ -538,8 +541,27 @@
         <div id="catalogAdminContainer"></div>
       </section>
 
-      <!-- TAB 3: CLOUD DATABASE & EMAILJS SUPPORT -->
+      <!-- TAB 3: DIRECT MESSAGES, CLOUD DATABASE & EMAILJS SUPPORT -->
       <section id="tab-cloud" class="tab-panel">
+        <div class="card" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:linear-gradient(135deg,#ecfdf5,#eff6ff); border:1.5px solid #a7f3d0;">
+          <div>
+            <div style="font-size:0.88rem; font-weight:800; color:#065f46;" id="agentLiveBannerTitle">🟢 Support Agent Status: LIVE</div>
+            <div style="font-size:0.74rem; color:#047857;" id="agentLiveBannerSub">Customers &amp; riders see you are live. Tap Accept to start talking.</div>
+          </div>
+          <button type="button" id="toggleAgentLiveBtn" class="btn-primary" style="width:auto; padding:8px 13px; font-size:0.78rem; background:#059669;">Go Offline</button>
+        </div>
+
+        <div class="sec-head">
+          <h3>💬 Live Queue &amp; Direct Messages</h3>
+          <button type="button" id="refreshChatsBtn" style="border:none;background:none;color:var(--blue-600);font-weight:700;font-size:0.8rem;cursor:pointer;">↻ Refresh</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;" id="chatRoleFilterBar">
+          <button type="button" class="chip-btn active" data-chat-role="all">All Messages</button>
+          <button type="button" class="chip-btn" data-chat-role="customer">Customers</button>
+          <button type="button" class="chip-btn" data-chat-role="provider">Riders</button>
+        </div>
+        <div id="adminChatThreadsContainer" style="margin-bottom:16px;"></div>
+
         <div class="sec-head">
           <h3>Support &amp; EmailJS Resolution</h3>
           <span style="font-size:0.74rem; color:var(--muted);"><code>service_44bl0ou</code></span>
@@ -687,8 +709,9 @@
         <span>Post Items</span>
       </button>
       <button type="button" class="nav-btn" data-tab="cloud">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-        <span>Cloud &amp; Mail</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Inbox &amp; Cloud</span>
+        <span class="nav-badge" id="unreadChatBadge" style="display:none;">0</span>
       </button>
       <button type="button" class="nav-btn" data-tab="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1018,8 +1041,8 @@
     }
 
     function applySettingsUI() {
-      const scaleMap = { Small: '0.92', Medium: '1', Large: '1.1' };
-      document.documentElement.style.setProperty('--app-scale', scaleMap[state.settings.textSize] || '1');
+      const scaleMap = { Small: '0.98', Medium: '1.07', Large: '1.16' };
+      document.documentElement.style.setProperty('--app-scale', scaleMap[state.settings.textSize] || '1.07');
       document.getElementById('currencyVal').textContent = state.settings.currency;
       document.getElementById('textSizeVal').textContent = state.settings.textSize;
       document.getElementById('ethCalendarToggle').checked = Boolean(state.settings.ethCalendar);
@@ -1059,6 +1082,7 @@
         renderAdminOrders();
         renderCatalogAdmin();
         renderDbRows();
+        renderAdminChatThreads();
 
         if (chip) {
           chip.textContent = 'Synced';
@@ -1658,6 +1682,7 @@
             await cloudDeleteRow(key);
             state.dbRows = state.dbRows.filter(x => x.user_email !== key);
             renderDbRows();
+        renderAdminChatThreads();
             showToast(`Deleted: ${key}`);
           } catch (_) {
             showToast('Could not delete row');
@@ -1947,10 +1972,12 @@
       renderAdminOrders();
       renderCatalogAdmin();
       renderDbRows();
+        renderAdminChatThreads();
 
       if (state.settings.pinCode) {
         document.getElementById('pinLockOverlay').classList.add('open');
       }
+      broadcastAgentPresence();
       refreshPlatformData(true);
     }
 
@@ -1980,7 +2007,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v17')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v19')) {
             reg.update().catch(() => {});
           }
         });
@@ -1991,7 +2018,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Silently clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v17';
+    const APP_BUILD = 'v19';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');
@@ -2175,6 +2202,316 @@
         }));
       }).observe(document.body, { childList: true, subtree: true });
     })();
+
+
+
+    // =========================================================================
+    // LIVE SUPPORT AGENT PRESENCE, ACCEPT HANDSHAKE & REAL-TIME CHAT
+    // =========================================================================
+    const SUPPORT_PRESENCE_KEY = 'ergaa_support_presence';
+    let adminAgentIsLive = true;
+    let adminChatRoleFilter = 'all';
+    let activeAdminChatKey = '';
+    let adminChatLiveTimer = null;
+
+    function updateAgentLiveUI() {
+      const chip = document.getElementById('agentLiveToggleChip');
+      const title = document.getElementById('agentLiveBannerTitle');
+      const sub = document.getElementById('agentLiveBannerSub');
+      const btn = document.getElementById('toggleAgentLiveBtn');
+
+      if (chip) {
+        if (adminAgentIsLive) {
+          chip.textContent = '● Agent Live';
+          chip.style.background = 'rgba(16, 185, 129, 0.28)';
+          chip.style.color = '#6ee7b7';
+        } else {
+          chip.textContent = '○ Agent Offline';
+          chip.style.background = 'rgba(148, 163, 184, 0.22)';
+          chip.style.color = '#cbd5e1';
+        }
+      }
+      if (title) {
+        title.textContent = adminAgentIsLive
+          ? '🟢 Support Agent Status: LIVE'
+          : '⚪ Support Agent Status: OFFLINE';
+        title.style.color = adminAgentIsLive ? '#065f46' : '#334155';
+      }
+      if (sub) {
+        sub.textContent = adminAgentIsLive
+          ? 'Customers & riders see you are live. Tap Accept to start talking.'
+          : 'Switch to Live so customers & riders know an agent is ready.';
+        sub.style.color = adminAgentIsLive ? '#047857' : '#64748b';
+      }
+      if (btn) {
+        btn.textContent = adminAgentIsLive ? 'Go Offline' : 'Go Live Now';
+        btn.style.background = adminAgentIsLive ? '#475569' : '#059669';
+      }
+    }
+
+    async function broadcastAgentPresence() {
+      if (!state.admin) return;
+      updateAgentLiveUI();
+      try {
+        await cloudUpsertRow(SUPPORT_PRESENCE_KEY, {
+          live: Boolean(adminAgentIsLive),
+          agentName: state.admin.name || 'E Delivery Support',
+          agentEmail: state.admin.email || '',
+          updatedAt: Date.now()
+        });
+      } catch (_) {}
+    }
+
+    async function toggleAgentLiveState() {
+      adminAgentIsLive = !adminAgentIsLive;
+      await broadcastAgentPresence();
+      showToast(adminAgentIsLive ? 'You are now LIVE for Customer & Rider chats' : 'Agent status set to Offline');
+    }
+
+    const toggleAgentChipEl = document.getElementById('agentLiveToggleChip');
+    if (toggleAgentChipEl) toggleAgentChipEl.addEventListener('click', toggleAgentLiveState);
+    const toggleAgentBtnEl = document.getElementById('toggleAgentLiveBtn');
+    if (toggleAgentBtnEl) toggleAgentBtnEl.addEventListener('click', toggleAgentLiveState);
+
+    // Heartbeat presence every 15s while Admin console is open
+    setInterval(() => {
+      if (state.admin && adminAgentIsLive && document.visibilityState === 'visible') {
+        broadcastAgentPresence();
+      }
+    }, 15000);
+
+    function stopAdminChatLivePolling() {
+      activeAdminChatKey = '';
+      if (adminChatLiveTimer) {
+        clearInterval(adminChatLiveTimer);
+        adminChatLiveTimer = null;
+      }
+    }
+
+    const origCloseAdminModal = closeAdminModal;
+    closeAdminModal = function() {
+      stopAdminChatLivePolling();
+      origCloseAdminModal();
+    };
+
+    function buildAdminChatMessagesHtml(p) {
+      return (p.messages || []).map(m => {
+        const isAdmin = m.from === 'support';
+        const isSys = m.from === 'system';
+        const tStr = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        const safeText = String(m.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        if (isSys) {
+          return `<div style="align-self:center;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:0.76rem;font-weight:700;padding:6px 12px;border-radius:10px;margin-bottom:8px;text-align:center;">${safeText} • ${tStr}</div>`;
+        }
+        return `
+          <div style="margin-bottom:8px; padding:10px 13px; border-radius:15px; max-width:86%; ${isAdmin ? 'margin-left:auto; background:linear-gradient(135deg,#1d4ed8,#0f2557); color:#fff;' : 'background:#f1f5f9; color:#091738; border:1px solid #cbd5e1;'}">
+            <div style="font-size:0.88rem; line-height:1.42;">${safeText}</div>
+            <div style="font-size:0.68rem; opacity:0.75; margin-top:4px;">${isAdmin ? (m.senderName || 'Admin') : (p.senderName || 'User')} • ${tStr}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function acceptAndOpenLiveChat(key) {
+      const row = state.dbRows.find(x => x.user_email === key);
+      let p = (row && row.payload) ? row.payload : await cloudGetRow(key).catch(() => null);
+      if (!p) return;
+
+      const agentName = (state.admin && state.admin.name) ? state.admin.name : 'E Delivery Agent';
+      const wasAccepted = p.chatStatus === 'active';
+
+      // Ensure agent is marked Live and accept the incoming customer/rider question
+      adminAgentIsLive = true;
+      await broadcastAgentPresence();
+
+      if (!Array.isArray(p.messages)) p.messages = [];
+      if (!wasAccepted) {
+        p.chatStatus = 'active';
+        p.acceptedByName = agentName;
+        p.acceptedByEmail = (state.admin && state.admin.email) || '';
+        p.acceptedAt = Date.now();
+        p.messages.push({
+          id: 'sys_accept_' + Date.now(),
+          from: 'system',
+          senderName: agentName,
+          text: `✅ ${agentName} is live and accepted your request. You can start talking now!`,
+          ts: Date.now()
+        });
+      }
+      p.unreadByAdmin = false;
+      p.updatedAt = Date.now();
+      await cloudUpsertRow(key, p);
+
+      const roleLabel = p.role === 'provider' ? '🛵 Rider' : '👤 Customer';
+      activeAdminChatKey = key;
+
+      openAdminModal(`${roleLabel}: ${p.senderName || key}`, `
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:8px 12px; border-radius:12px; font-size:0.78rem; font-weight:800; margin-bottom:8px;">
+          🟢 Live Session Active — Accepted by ${agentName}
+        </div>
+        <div id="adminLiveChatFeed" style="max-height:46dvh; min-height:200px; overflow-y:auto; padding:6px; margin-bottom:10px; display:flex; flex-direction:column; background:#f8fbff; border:1px solid #e2e8f0; border-radius:14px;">
+          ${buildAdminChatMessagesHtml(p) || '<div style="color:var(--muted);text-align:center;padding:20px;">Ready to chat.</div>'}
+        </div>
+        <form id="adminLiveReplyForm" style="display:flex; gap:8px;">
+          <input type="text" id="adminReplyInput" placeholder="Type message to ${p.senderName || 'user'}..." autocomplete="off" style="flex:1; padding:11px 13px; border-radius:14px; border:1.5px solid #cbd5e1; font-size:0.9rem; background:#ffffff; color:#091738;" />
+          <button type="submit" id="sendAdminReplyBtn" class="btn-primary" style="width:auto; padding:0 18px;">Send</button>
+        </form>
+      `, (modalEl) => {
+        const feedEl = modalEl.querySelector('#adminLiveChatFeed');
+        const formEl = modalEl.querySelector('#adminLiveReplyForm');
+        const replyInp = modalEl.querySelector('#adminReplyInput');
+        const sendBtn = modalEl.querySelector('#sendAdminReplyBtn');
+        if (feedEl) feedEl.scrollTop = feedEl.scrollHeight;
+        if (replyInp) replyInp.focus();
+
+        formEl.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const replyTxt = (replyInp.value || '').trim();
+          if (!replyTxt) return;
+          sendBtn.disabled = true;
+          try {
+            const latest = await cloudGetRow(key).catch(() => p);
+            const cur = (latest && typeof latest === 'object') ? latest : p;
+            if (!Array.isArray(cur.messages)) cur.messages = [];
+            cur.chatStatus = 'active';
+            cur.acceptedByName = cur.acceptedByName || agentName;
+            cur.messages.push({
+              id: 'adm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              from: 'support',
+              senderName: agentName,
+              text: replyTxt,
+              ts: Date.now()
+            });
+            cur.unreadByAdmin = false;
+            cur.updatedAt = Date.now();
+            await cloudUpsertRow(key, cur);
+            p = cur;
+            replyInp.value = '';
+            if (feedEl) {
+              feedEl.innerHTML = buildAdminChatMessagesHtml(cur);
+              feedEl.scrollTop = feedEl.scrollHeight;
+            }
+          } finally {
+            sendBtn.disabled = false;
+            replyInp.focus();
+          }
+        });
+
+        if (adminChatLiveTimer) clearInterval(adminChatLiveTimer);
+        adminChatLiveTimer = setInterval(async () => {
+          if (activeAdminChatKey !== key) return;
+          try {
+            const fresh = await cloudGetRow(key).catch(() => null);
+            if (fresh && Array.isArray(fresh.messages) && feedEl) {
+              const prevCount = (p.messages || []).length;
+              p = fresh;
+              if (fresh.unreadByAdmin) {
+                fresh.unreadByAdmin = false;
+                await cloudUpsertRow(key, fresh).catch(() => {});
+              }
+              if (fresh.messages.length !== prevCount) {
+                feedEl.innerHTML = buildAdminChatMessagesHtml(fresh);
+                feedEl.scrollTop = feedEl.scrollHeight;
+              }
+            }
+          } catch (_) {}
+        }, 2500);
+      });
+
+      await refreshPlatformData(true);
+    }
+
+    function renderAdminChatThreads() {
+      const wrap = document.getElementById('adminChatThreadsContainer');
+      const badge = document.getElementById('unreadChatBadge');
+      if (!wrap) return;
+
+      const chatRows = (state.dbRows || []).filter(r => (r.user_email || '').startsWith('ergaa_chat:'));
+      let attentionCount = 0;
+
+      const threads = chatRows.map(r => {
+        const key = r.user_email || '';
+        const parts = key.split(':');
+        const role = (r.payload && r.payload.role) || parts[1] || 'customer';
+        const email = (r.payload && r.payload.senderEmail) || parts.slice(2).join(':') || '';
+        const name = (r.payload && r.payload.senderName) || email.split('@')[0] || 'User';
+        const phone = (r.payload && r.payload.senderPhone) || '';
+        const msgs = (r.payload && Array.isArray(r.payload.messages)) ? r.payload.messages : [];
+        const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+        const chatStatus = (r.payload && r.payload.chatStatus) || 'waiting';
+        const unread = Boolean(r.payload && r.payload.unreadByAdmin);
+        if (unread || chatStatus === 'waiting') attentionCount++;
+        return { key, role, email, name, phone, msgs, lastMsg, chatStatus, unread, acceptedByName: (r.payload && r.payload.acceptedByName) || '', updatedAt: (r.payload && r.payload.updatedAt) || 0 };
+      }).sort((a, b) => {
+        if (a.chatStatus === 'waiting' && b.chatStatus !== 'waiting') return -1;
+        if (b.chatStatus === 'waiting' && a.chatStatus !== 'waiting') return 1;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      if (badge) {
+        badge.style.display = attentionCount > 0 ? 'inline-block' : 'none';
+        badge.textContent = String(attentionCount);
+      }
+
+      const filtered = threads.filter(t => adminChatRoleFilter === 'all' || t.role === adminChatRoleFilter);
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:18px;">No direct messages from customers or riders yet.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered.map(t => {
+        const isRider = t.role === 'provider';
+        const isWaiting = t.chatStatus === 'waiting';
+        const roleBadge = isRider
+          ? `<span style="background:#d1fae5;color:#065f46;padding:3px 8px;border-radius:999px;font-size:0.7rem;font-weight:800;">🛵 RIDER</span>`
+          : `<span style="background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:999px;font-size:0.7rem;font-weight:800;">👤 CUSTOMER</span>`;
+        const statusPill = isWaiting
+          ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:800;margin-left:6px;">🟡 WAITING TO ACCEPT</span>`
+          : `<span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:800;margin-left:6px;">🟢 LIVE CHAT</span>`;
+        const preview = t.lastMsg ? String(t.lastMsg.text || '').slice(0, 120) : 'Opened support chat';
+        const timeStr = t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '';
+        const actionBtnLabel = isWaiting ? '✅ Accept &amp; Start Chat' : `💬 Continue Chat (${t.msgs.length})`;
+        const actionBtnBg = isWaiting ? '#059669' : '#1e3a8a';
+
+        return `
+          <div class="card" style="padding:13px; border-left:4px solid ${isWaiting ? '#f59e0b' : (isRider ? '#059669' : '#2563eb')};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
+              <div>
+                <strong style="font-size:0.95rem; color:var(--navy-900);">${t.name}</strong>${statusPill}
+                <div style="font-size:0.74rem; color:var(--muted); margin-top:2px;">${t.email}${t.phone ? ' • ' + t.phone : ''}</div>
+              </div>
+              ${roleBadge}
+            </div>
+            <div style="font-size:0.86rem; color:var(--text); background:#f8fafd; padding:9px 11px; border-radius:10px; margin:6px 0;">
+              ${preview}
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+              <span style="font-size:0.7rem; color:var(--muted);">${timeStr}</span>
+              <button type="button" class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.8rem; background:${actionBtnBg};" data-accept-chat-key="${encodeURIComponent(t.key)}">${actionBtnLabel}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('[data-accept-chat-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = decodeURIComponent(btn.dataset.acceptChatKey);
+          acceptAndOpenLiveChat(key);
+        });
+      });
+    }
+
+    document.querySelectorAll('#chatRoleFilterBar [data-chat-role]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#chatRoleFilterBar [data-chat-role]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        adminChatRoleFilter = btn.dataset.chatRole;
+        renderAdminChatThreads();
+      });
+    });
+
+    const refreshChatsBtnEl = document.getElementById('refreshChatsBtn');
+    if (refreshChatsBtnEl) refreshChatsBtnEl.addEventListener('click', () => refreshPlatformData(true));
 
   </script>
 

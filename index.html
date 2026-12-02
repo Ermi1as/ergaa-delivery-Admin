@@ -191,11 +191,23 @@
     .card.dispute-alert { border: 2px solid var(--rose-600); }
     .card.verified-ok { border-left: 4px solid var(--emerald-600); }
 
-    .filter-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
-    .filter-strip::-webkit-scrollbar { display: none; }
+    .filter-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
     .chip-btn {
-      flex-shrink: 0; border: 1.5px solid var(--border); background: #fff; color: var(--navy-800);
-      padding: 7px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: linear-gradient(160deg, #ffffff, #f4f8ff);
+      color: var(--navy-800);
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
     }
     .chip-btn.active { background: var(--navy-800); color: #fff; border-color: var(--navy-800); }
 
@@ -717,7 +729,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v13</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v32</span> ›</span>
           </div>
         </div>
       </section>
@@ -2202,7 +2214,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v31')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v32')) {
             reg.update().catch(() => {});
           }
         });
@@ -2213,7 +2225,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v31';
+    const APP_BUILD = 'v32';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

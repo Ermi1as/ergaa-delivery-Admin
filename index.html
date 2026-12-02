@@ -165,6 +165,21 @@
       background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35);
       cursor: pointer; white-space: nowrap;
     }
+    #cloudSyncChip {
+      width: 36px; height: 36px; padding: 0; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.12); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      cursor: pointer; flex-shrink: 0; transition: transform .2s, background .2s, color .2s;
+    }
+    #cloudSyncChip.synced {
+      background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border-color: rgba(110, 231, 183, 0.45);
+    }
+    #cloudSyncChip.offline {
+      background: rgba(244, 63, 94, 0.25); color: #fda4af; border-color: rgba(253, 164, 175, 0.45);
+    }
+    #cloudSyncChip.spinning svg { animation: spinSyncIcon 0.85s linear infinite; }
+    @keyframes spinSyncIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
     .container { padding: 12px 14px 24px; }
     .tab-panel { display: none; }
@@ -497,7 +512,14 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
-          <button type="button" class="sync-chip" id="cloudSyncChip">Synced</button>
+          <button type="button" class="sync-chip" id="cloudSyncChip" aria-label="Sync with server" title="Sync with server">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+    <path d="M3 3v5h5"/>
+    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+    <path d="M16 16h5v5"/>
+  </svg>
+</button>
         </div>
       </div>
     </header>
@@ -528,6 +550,7 @@
 
         <div class="filter-strip" id="orderFilterStrip">
           <button type="button" class="chip-btn active" data-filter="all">All Orders</button>
+          <button type="button" class="chip-btn" data-filter="needs_approval">Approve Rider</button>
           <button type="button" class="chip-btn" data-filter="delivered">Delivered (Audit)</button>
           <button type="button" class="chip-btn" data-filter="disputed">Not Received / Dispute</button>
           <button type="button" class="chip-btn" data-filter="active">In Transit</button>
@@ -729,7 +752,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v32</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v34</span> ›</span>
           </div>
         </div>
       </section>
@@ -1149,6 +1172,7 @@
     async function refreshPlatformData(silent = true) {
       if (!state.admin) return;
       const chip = document.getElementById('cloudSyncChip');
+      if (chip) chip.classList.add('spinning');
       try {
         const [allOrders, catalogPayload, allRows] = await Promise.all([
           cloudFetchAllOrders(),
@@ -1174,17 +1198,21 @@
         populateAdminPaymentAccountInputs();
 
         if (chip) {
-          chip.textContent = 'Synced';
-          chip.style.background = 'rgba(16, 185, 129, 0.2)';
-          chip.style.color = '#6ee7b7';
+          chip.classList.remove('offline', 'spinning');
+          chip.classList.add('synced');
+          chip.title = 'Synced with server';
+        }
+        if (!window.__adminSyncOpenedToastShown || !silent) {
+          window.__adminSyncOpenedToastShown = true;
+          showToast('Synced');
         }
         /* silent sync */
       } catch (err) {
         lastSyncError = err && err.message ? err.message : 'Network error';
         if (chip) {
-          chip.textContent = 'Offline Mode';
-          chip.style.background = 'rgba(244, 63, 94, 0.25)';
-          chip.style.color = '#fda4af';
+          chip.classList.remove('synced', 'spinning');
+          chip.classList.add('offline');
+          chip.title = 'Offline: ' + lastSyncError;
         }
         /* silent sync */
       }
@@ -1239,6 +1267,7 @@
         if (f === 'all') return true;
         if (f === 'delivered') return o.status === 'delivered';
         if (f === 'disputed') return o.disputed || o.customerClaimNotReceived || o.status === 'disputed';
+        if (f === 'needs_approval') return o.status === 'accepted' && !o.adminDispatchApproved;
         if (f === 'active') return ['accepted', 'picked_up', 'on_the_way'].includes(o.status);
         if (f === 'pending') return o.status === 'pending';
         return true;
@@ -1252,12 +1281,15 @@
       wrap.innerHTML = list.map(o => {
         const itemsSummary = (o.items || []).map(i => `${i.qty}× ${i.name}`).join(', ');
         const isDisputed = Boolean(o.disputed || o.customerClaimNotReceived || o.status === 'disputed');
-        const stCls = isDisputed ? 'st-disputed' : ('st-' + (o.status || 'pending'));
-        const stLabel = isDisputed ? 'NOT RECEIVED / DISPUTE' : (o.status || 'pending').replace('_', ' ');
+        const needsRiderApproval = Boolean(!isDisputed && o.status === 'accepted' && !o.adminDispatchApproved);
+        const stCls = isDisputed ? 'st-disputed' : (needsRiderApproval ? 'st-pending' : ('st-' + (o.status || 'pending')));
+        const stLabel = isDisputed ? 'NOT RECEIVED / DISPUTE' : (needsRiderApproval ? 'APPROVE RIDER' : (o.status || 'pending').replace('_', ' '));
 
         let auditBanner = '';
         if (isDisputed) {
           auditBanner = `<div class="audit-banner warn">⚠️ Delivery Dispute: ${o.disputeNote || 'Rider marked delivered, customer reported not received — verify with both parties.'}</div>`;
+        } else if (needsRiderApproval) {
+          auditBanner = `<div class="audit-banner wait">🛵 Rider <strong>${o.providerName || 'Assigned Rider'}</strong> accepted this order — Admin approval required before rider can proceed to pickup &amp; delivery.</div>`;
         } else if (o.adminDeliveryConfirmed) {
           auditBanner = `<div class="audit-banner ok">✅ Admin Audited &amp; Confirmed Received by Customer${o.auditNote ? ' — ' + o.auditNote : ''}</div>`;
         } else if (o.status === 'delivered') {
@@ -1292,6 +1324,12 @@
 
               ${auditBanner}
 
+              ${needsRiderApproval ? `
+                <button type="button" class="btn-emerald" data-approve-rider="${o.id}" style="width:100%; margin-bottom:8px; padding:11px; font-size:0.84rem;">
+                  ✅ Approve Rider (${o.providerName || 'Rider'}) for Next Step
+                </button>
+              ` : ''}
+
               <div class="btn-grid-2">
                 <button type="button" class="btn-mob emerald" data-confirm-recv="${o.id}">
                   ${o.adminDeliveryConfirmed ? '✓ Receipt Confirmed' : '✅ Confirm Delivered'}
@@ -1317,6 +1355,17 @@
           const id = hdr.dataset.adminToggleReceipt;
           window.__expandedAdminReceipts[id] = !window.__expandedAdminReceipts[id];
           renderAdminOrders();
+        });
+      });
+
+      // 0. Approve Rider to proceed to next step (Pickup & Delivery)
+      wrap.querySelectorAll('[data-approve-rider]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          adminUpdateOrder(btn.dataset.approveRider, (o) => {
+            o.adminDispatchApproved = true;
+            o.adminDispatchApprovedAt = Date.now();
+            o.adminDispatchApprovedBy = (state.admin && state.admin.name) || 'Admin';
+          }, 'Rider approved! Rider can now proceed to pickup & delivery');
         });
       });
 
@@ -2132,6 +2181,7 @@
     document.getElementById('signOutRow').addEventListener('click', () => {
       state.admin = null;
       saveLocal();
+      window.__adminSyncOpenedToastShown = false;
       document.getElementById('appShell').classList.remove('active');
       document.getElementById('authScreen').classList.remove('hidden');
     });
@@ -2161,7 +2211,6 @@
       });
     });
 
-    document.getElementById('cloudSyncChip').addEventListener('click', () => refreshPlatformData(false));
     document.getElementById('refreshAllBtn').addEventListener('click', () => refreshPlatformData(false));
 
     function enterAdminConsole() {
@@ -2214,7 +2263,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v32')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v34')) {
             reg.update().catch(() => {});
           }
         });
@@ -2225,7 +2274,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v32';
+    const APP_BUILD = 'v34';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

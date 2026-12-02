@@ -1,4 +1,10 @@
 {
+  "v21": [
+    "Shortened latest-version update notice to 'Up to date'"
+  ],
+  "v20": [
+    "Simplified Check for Updates to silently update when a newer version exists or display 'You are already using the latest version'"
+  ],
   "v19": [
     "Added Live Support Agent toggle & presence heartbeat",
     "Added Accept & Start Chat handshake for incoming Customer and Rider questions with 2.5s live conversation sync"

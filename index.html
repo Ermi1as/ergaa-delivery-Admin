@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ergaa Delivery — Platform Admin Console</title>
+  <title>E Deliver — Platform Admin Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -418,7 +418,7 @@
     <div class="pin-lock-card">
       <div class="brand-badge" style="margin:0 auto 12px;">AD</div>
       <h3 style="font-size:1.1rem; font-weight:800; color:var(--navy-900); margin-bottom:4px;">Admin Security PIN</h3>
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">Enter your 4-digit PIN to unlock Ergaa Admin Console</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">Enter your 4-digit PIN to unlock E Deliver Admin Console</p>
       <div class="field">
         <input type="password" id="unlockPinInput" class="otp-input" maxlength="4" inputmode="numeric" placeholder="••••" />
       </div>
@@ -432,7 +432,7 @@
       <div class="brand-row">
         <div class="brand-badge">AD</div>
         <div>
-          <div class="brand-title">Ergaa Platform Admin</div>
+          <div class="brand-title">E Deliver Admin</div>
           <div class="brand-sub">Post Shops &amp; Services • Audit &amp; Verify Deliveries</div>
         </div>
       </div>
@@ -482,7 +482,7 @@
       <div class="topbar-row">
         <div class="role-badge">
           <span>🛡️</span>
-          <span>Ergaa Admin Console</span>
+          <span>E Deliver Admin Console</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
@@ -691,7 +691,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v13</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v25</span> ›</span>
           </div>
         </div>
       </section>
@@ -1716,8 +1716,8 @@
           to_name: toName || toEmail.split('@')[0],
           otp_code: codeOrRef,
           code: codeOrRef,
-          from_name: 'Ergaa Delivery Admin',
-          app_name: 'Ergaa Delivery'
+          from_name: 'E Deliver Admin',
+          app_name: 'E Deliver'
         }
       };
       if (EMAILJS_CFG.privateKey) payload.accessToken = EMAILJS_CFG.privateKey;
@@ -1891,7 +1891,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ergaa-admin-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `e-deliver-admin-audit-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2017,11 +2017,11 @@
         .observe(chip, { childList: true, characterData: true, subtree: true });
     })();
   
-    // Auto-unregister any stale Ergaa service workers so updated builds activate immediately
+    // Auto-unregister any stale E Deliver service workers so updated builds activate immediately
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v24')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v25')) {
             reg.update().catch(() => {});
           }
         });
@@ -2032,7 +2032,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v24';
+    const APP_BUILD = 'v25';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');
@@ -2096,6 +2096,33 @@
     }
     const checkUpdateRowEl = document.getElementById('checkUpdateRow');
     if (checkUpdateRowEl) checkUpdateRowEl.addEventListener('click', checkForUpdates);
+
+    // Silent update check on launch (loop-guarded) + gentle notice when returning to the app
+    let _autoChkAt = 0;
+    async function autoCheckUpdate(silentReload) {
+      const now = Date.now();
+      if (now - _autoChkAt < 60000) return;
+      _autoChkAt = now;
+      try {
+        const res = await fetch('./sw.js?_u=' + now, { cache: 'no-store' });
+        if (!res || !res.ok) return;
+        const m = (await res.text()).match(/CACHE_NAME\s*=\s*'[^']*?(v\d+)'/);
+        const remote = m ? m[1] : null;
+        if (remote && buildNum(remote) > buildNum(APP_BUILD)) {
+          if (silentReload) {
+            const tries = Number(sessionStorage.getItem('e_upd_tries') || 0);
+            if (tries < 2) { sessionStorage.setItem('e_upd_tries', String(tries + 1)); await hardRefreshApp(remote); }
+          } else {
+            showToast('New version available — open Settings › Check for Updates');
+          }
+        } else {
+          sessionStorage.removeItem('e_upd_tries');
+        }
+      } catch (_) {}
+    }
+    setTimeout(() => autoCheckUpdate(true), 2500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheckUpdate(false); });
+
 
 
     // =========================================================================
@@ -2251,7 +2278,7 @@
       try {
         await cloudUpsertRow(SUPPORT_PRESENCE_KEY, {
           live: Boolean(adminAgentIsLive),
-          agentName: state.admin.name || 'E Delivery Support',
+          agentName: state.admin.name || 'E Deliver Support',
           agentEmail: state.admin.email || '',
           updatedAt: Date.now()
         });
@@ -2313,7 +2340,7 @@
       let p = (row && row.payload) ? row.payload : await cloudGetRow(key).catch(() => null);
       if (!p) return;
 
-      const agentName = (state.admin && state.admin.name) ? state.admin.name : 'E Delivery Agent';
+      const agentName = (state.admin && state.admin.name) ? state.admin.name : 'E Deliver Agent';
       const wasAccepted = p.chatStatus === 'active';
 
       // Ensure agent is marked Live and accept the incoming customer/rider question

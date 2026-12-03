@@ -752,7 +752,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v34</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v35</span> ›</span>
           </div>
         </div>
       </section>
@@ -818,7 +818,7 @@
     // RESILIENT SUPABASE SYNC ENGINE FOR `ergaa-delivery_user_data`
     // =========================================================================
     const SUPABASE_URL = 'https://qjuolditddurvzuamkka.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_jI6u5vZ5a7f5M47jxE3kwA_ihWGQ6dT';
+    const SUPABASE_ANON_KEY = 'sb_publishable_rUhThrNnTqf5DCqrQuXh3Q_ZZPLwIVv';
     const CLOUD_TABLE = 'ergaa-delivery_user_data';
     const ORDER_PREFIX = 'ergaa_ord:';
     const ORDERS_FEED_KEY = 'ergaa_orders_feed';
@@ -2263,7 +2263,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v34')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v35')) {
             reg.update().catch(() => {});
           }
         });
@@ -2274,7 +2274,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v34';
+    const APP_BUILD = 'v35';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

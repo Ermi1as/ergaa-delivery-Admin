@@ -752,7 +752,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v36</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v37</span> ›</span>
           </div>
         </div>
       </section>
@@ -840,6 +840,73 @@
         'Content-Type': 'application/json'
       }, extra);
     }
+
+    // Low-data & slow-connection resilient fetch helper (20s timeout + automatic retry + backoff)
+    const __origRawRest = rawRest;
+    let __lowDataSyncInFlight = false;
+    let __consecutiveSyncFailures = 0;
+
+    async function fetchWithLowDataTimeout(url, opts = {}, timeoutMs = 20000) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        const res = await fetch(url, Object.assign({}, opts, ctrl ? { signal: ctrl.signal } : {}));
+        return res;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Slow connection timeout (low data)');
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    rawRest = async function(table, queryStr, method = 'GET', bodyObj = null, extraHeaders = {}) {
+      const safeTable = encodeURIComponent(table);
+      const url = `${SUPABASE_URL}/rest/v1/${safeTable}${queryStr ? '?' + queryStr : ''}`;
+      const opts = {
+        method,
+        headers: sbHeaders(extraHeaders)
+      };
+      if (bodyObj !== null && method !== 'GET' && method !== 'HEAD') {
+        opts.body = JSON.stringify(bodyObj);
+      }
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetchWithLowDataTimeout(url, opts, 22000);
+          const txt = await res.text().catch(() => '');
+          let json = null;
+          try { json = txt ? JSON.parse(txt) : null; } catch (_) {}
+          if (!res.ok) {
+            const msg = (json && (json.message || json.hint || json.error_description)) || txt || `HTTP ${res.status}`;
+            throw new Error(`${String(table).toUpperCase()} ${res.status}: ${msg}`);
+          }
+          __consecutiveSyncFailures = 0;
+          return json;
+        } catch (e) {
+          lastErr = e;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 900));
+          }
+        }
+      }
+      __consecutiveSyncFailures = Math.min(6, __consecutiveSyncFailures + 1);
+      const reason = (lastErr && lastErr.message) ? lastErr.message : 'Low data / connection stalled';
+      throw new Error(`Low data / network stalled (${reason})`);
+    };
+
+    window.addEventListener('online', () => {
+      if (state.admin || state.user) { refreshPlatformData(true).catch(() => {}); }
+      __consecutiveSyncFailures = 0;
+      const chip = document.getElementById('cloudSyncChip');
+      if (chip) {
+        chip.classList.remove('offline');
+        chip.classList.add('spinning');
+      }
+    });
+
 
     async function rawRest(table, queryStr, method = 'GET', bodyObj = null, extraHeaders = {}) {
       const safeTable = encodeURIComponent(table);
@@ -1170,6 +1237,11 @@
 
 
     async function refreshPlatformData(silent = true) {
+      if (__lowDataSyncInFlight && silent) return;
+      __lowDataSyncInFlight = true;
+      try { return await __run_refreshPlatformData(silent); } finally { __lowDataSyncInFlight = false; }
+    }
+    async function __run_refreshPlatformData(silent = true) {
       if (!state.admin) return;
       const chip = document.getElementById('cloudSyncChip');
       if (chip) chip.classList.add('spinning');
@@ -2234,11 +2306,7 @@
       refreshPlatformData(true);
     }
 
-    setInterval(() => {
-      if (state.admin && document.visibilityState === 'visible') {
-        refreshPlatformData(true);
-      }
-    }, 8000);
+    setInterval(() => { if ((state.admin || state.user) && document.visibilityState === 'visible' && navigator.onLine !== false) { refreshPlatformData(true); } }, 30000);
 
     if (state.admin && state.admin.email) {
       enterAdminConsole();
@@ -2263,7 +2331,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v36')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v37')) {
             reg.update().catch(() => {});
           }
         });
@@ -2274,7 +2342,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v36';
+    const APP_BUILD = 'v37';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');
@@ -2516,7 +2584,7 @@
       if (state.admin && adminAgentIsLive && document.visibilityState === 'visible') {
         broadcastAgentPresence();
       }
-    }, 15000);
+    }, 30000);
 
     function stopAdminChatLivePolling() {
       activeAdminChatKey = '';

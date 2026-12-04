@@ -1,4 +1,10 @@
 {
+  "v52": [
+    "Kept the Approve Rider button directly on each order card and grouped Confirm Delivered, Not Received, Payment Checked, and Override Status under a collapsible Special Actions button"
+  ],
+  "v51": [
+    "Added automatic 24-hour deletion of delivered orders from Supabase and history lists, plus 'Remove Pending Withdrawals & Reset' controls in Admin and Rider apps"
+  ],
   "v50": [
     "Fixed withdrawal phone number check to read telebirrPhone and allow release cleanly, prevented Admin sync button lockup while approving orders, and applied static white liquid UI"
   ],

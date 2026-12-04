@@ -437,6 +437,18 @@
     }
 
   </style>
+    <style>
+      html.has-session #authScreen { display: none !important; }
+      html.has-session #appShell { display: block; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('ergaa_delivery_admin_v2') || 'null');
+          if (s && s.admin && s.admin.email) document.documentElement.classList.add('has-session');
+        } catch (e) {}
+      })();
+    </script>
 </head>
 <body>
 
@@ -803,7 +815,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v41</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v45</span> ›</span>
           </div>
         </div>
       </section>
@@ -1018,10 +1030,10 @@
     }
 
     async function cloudListAllRows() {
-      const q = `select=*&order=updated_at.desc&limit=300`;
+      const q = `select=*&order=updated_at.desc&limit=1000`;
       let res = await rawRest(CLOUD_TABLE, q, 'GET');
       if (!res.ok) {
-        res = await rawRest(CLOUD_TABLE, 'select=*&limit=300', 'GET');
+        res = await rawRest(CLOUD_TABLE, 'select=*&limit=1000', 'GET');
       }
       if (!res.ok) throw new Error(`LIST ${res.status}: ${String((res && res.text) || '').slice(0, 160)}`);
       return (Array.isArray(res.json) ? res.json : []).map(r => ({
@@ -1279,6 +1291,7 @@
         renderDbRows();
         renderAdminChatThreads();
         populateAdminPaymentAccountInputs();
+        if (typeof loadControlCenterData === 'function') { loadControlCenterData().catch(() => {}); }
 
         if (chip) {
           chip.classList.remove('offline', 'spinning');
@@ -2594,6 +2607,7 @@
       saveLocal();
       window.__adminSyncOpenedToastShown = false;
       document.getElementById('appShell').classList.remove('active');
+      document.documentElement.classList.remove('has-session');
       document.getElementById('authScreen').classList.remove('hidden');
     });
 
@@ -2601,12 +2615,18 @@
     // NAVIGATION & INIT
     // =========================================================================
     function switchTab(tabName) {
+      const valid = ["orders", "catalog", "messages", "cloud", "control", "settings"];
+      const targetTab = valid.includes(tabName) ? tabName : 'orders';
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      const panel = document.getElementById('tab-' + tabName);
-      const nav = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+      const panel = document.getElementById('tab-' + targetTab);
+      const nav = document.querySelector(`.nav-btn[data-tab="${targetTab}"]`);
       if (panel) panel.classList.add('active');
       if (nav) nav.classList.add('active');
+      if (typeof state === 'object' && state) {
+        state.activeTab = targetTab;
+        if (typeof saveLocal === 'function') saveLocal();
+      }
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -2625,6 +2645,8 @@
     document.getElementById('refreshAllBtn').addEventListener('click', () => refreshPlatformData(false));
 
     function enterAdminConsole() {
+      const __restoreTab = (typeof state === 'object' && state && state.activeTab) ? state.activeTab : 'orders';
+      switchTab(__restoreTab);
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.add('active');
       document.getElementById('adminProfileName').textContent = state.admin.name || 'Owner';
@@ -2645,7 +2667,7 @@
       refreshPlatformData(true);
     }
 
-    setInterval(() => { if ((state.admin || state.user) && document.visibilityState === 'visible' && navigator.onLine !== false) { refreshPlatformData(true); } }, 30000);
+    setInterval(() => { if ((state.admin || state.user) && document.visibilityState === 'visible' && navigator.onLine !== false) { refreshPlatformData(true); } }, 12000);
 
     if (state.admin && state.admin.email) {
       enterAdminConsole();
@@ -2670,7 +2692,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v41')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v45')) {
             reg.update().catch(() => {});
           }
         });
@@ -2681,7 +2703,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v41';
+    const APP_BUILD = 'v45';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');
@@ -3166,6 +3188,58 @@
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
       }
-    </script>
+    
+    // BK Ledger cross-device sync & scroll-persistence lifecycle
+    (function initBkStyleCrossDeviceLifecycle() {
+      const SCROLL_KEY = 'ergaa_admin_scroll_v1';
+      let scrollRestored = false;
+
+      function saveScrollPos() {
+        try {
+          const tab = (typeof state === 'object' && state && state.activeTab) ? state.activeTab : '';
+          sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ tab, y: window.scrollY }));
+        } catch (_) {}
+      }
+
+      function restoreScrollOnce() {
+        if (scrollRestored) return;
+        scrollRestored = true;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null');
+          const curTab = (typeof state === 'object' && state && state.activeTab) ? state.activeTab : '';
+          if (saved && saved.tab === curTab && saved.y > 0) {
+            requestAnimationFrame(() => window.scrollTo(0, saved.y));
+          }
+        } catch (_) {}
+      }
+
+      window.addEventListener('pagehide', saveScrollPos);
+      window.addEventListener('online', () => {
+        if ((typeof state === 'object' && state && (state.admin || state.user))) {
+          refreshPlatformData(true);
+        }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          saveScrollPos();
+        } else if (document.visibilityState === 'visible') {
+          if (typeof state === 'object' && state && (state.admin || state.user)) {
+            refreshPlatformData(true);
+          }
+        }
+      });
+
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+          if (typeof state === 'object' && state && (state.admin || state.user)) {
+            refreshPlatformData(true);
+          }
+        }
+      }, 8000);
+
+      setTimeout(restoreScrollOnce, 120);
+    })();
+
+  </script>
 </body>
 </html>

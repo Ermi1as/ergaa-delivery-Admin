@@ -436,6 +436,75 @@
       -webkit-backdrop-filter: blur(14px) saturate(150%);
     }
 
+  
+    /* ---------- Static White Liquid Theme Override ---------- */
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.08), transparent 44%),
+        radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.07), transparent 46%),
+        #f5f8ff !important;
+      color: #0f172a !important;
+    }
+    .auth-screen {
+      background:
+        radial-gradient(circle at 18% 14%, rgba(37, 99, 235, 0.12), transparent 48%),
+        radial-gradient(circle at 84% 82%, rgba(14, 165, 233, 0.10), transparent 50%),
+        #f4f7fc !important;
+      color: #0f172a !important;
+    }
+    .auth-card {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(245, 249, 255, 0.92)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.95) !important;
+      box-shadow: inset 0 1px 0 #ffffff, 0 14px 34px rgba(15, 23, 42, 0.08) !important;
+    }
+    .topbar {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.94), rgba(244, 248, 255, 0.90)) !important;
+      backdrop-filter: blur(18px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+      color: #0f172a !important;
+      border-bottom: 1px solid #dbe4f0 !important;
+      box-shadow: inset 0 1px 0 #ffffff, 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+    }
+    .role-badge, .loc-pill, .duty-pill {
+      background: rgba(239, 246, 255, 0.95) !important;
+      color: #183e8a !important;
+      border: 1px solid #bfdbfe !important;
+    }
+    #cloudSyncChip {
+      background: rgba(241, 245, 249, 0.96) !important;
+      color: #183e8a !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    #cloudSyncChip.synced {
+      background: #dcfce7 !important;
+      color: #15803d !important;
+      border-color: #86efac !important;
+    }
+    #cloudSyncChip.offline {
+      background: #fee2e2 !important;
+      color: #b91c1c !important;
+      border-color: #fca5a5 !important;
+    }
+    .card, .store-card, .order-card, .stat-box, .kpi-box, .settings-group {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 255, 0.90)) !important;
+      backdrop-filter: blur(14px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.92) !important;
+      box-shadow: inset 0 1px 0 #ffffff, 0 8px 22px rgba(15, 23, 42, 0.06) !important;
+    }
+    .bottom-nav {
+      background: rgba(255, 255, 255, 0.94) !important;
+      backdrop-filter: blur(18px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+      border-top: 1px solid #dbe4f0 !important;
+    }
+    .toast {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.95)) !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14) !important;
+    }
+
   </style>
     <style>
       html.has-session #authScreen { display: none !important; }
@@ -524,7 +593,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" id="headerShutdownBtn" title="Emergency Shutdown / Resume" style="width:34px;height:34px;border-radius:999px;border:1.5px solid rgba(254,205,211,0.7);background:#e11d48;color:#ffffff;font-size:0.95rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">🚨</button>
-          <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
+          <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:#dcfce7;color:#15803d;border-color:#86efac;">● Agent Live</button>
           <button type="button" class="sync-chip" id="cloudSyncChip" aria-label="Sync with server" title="Sync with server">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -815,7 +884,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v49</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v50</span> ›</span>
           </div>
         </div>
       </section>
@@ -1313,6 +1382,8 @@
         if (!silent && typeof showToast === 'function') {
           showToast('Sync failed: ' + lastSyncError);
         }
+      } finally {
+        if (chip) chip.classList.remove('spinning');
       }
     }
 
@@ -1334,15 +1405,18 @@
     }
 
     async function adminUpdateOrder(orderId, updaterFn, toastMsg) {
+      const chip = document.getElementById('cloudSyncChip');
+      if (chip) chip.classList.add('spinning');
       try {
-        let target = await cloudGetRow(ORDER_PREFIX + orderId).catch(() => null);
-        if (!target) target = state.orders.find(o => o && o.id === orderId);
+        let target = state.orders.find(o => o && o.id === orderId);
+        const remote = await cloudGetRow(ORDER_PREFIX + orderId).catch(() => null);
+        if (remote && typeof remote === 'object') {
+          target = Object.assign({}, target || {}, remote);
+        }
         if (!target) return;
 
         updaterFn(target);
         target.updatedAt = Date.now();
-
-        await cloudSaveSingleOrder(target);
 
         const idx = state.orders.findIndex(o => o && o.id === orderId);
         if (idx !== -1) state.orders[idx] = target;
@@ -1351,9 +1425,26 @@
         saveLocal();
         renderKpis();
         renderAdminOrders();
-        showToast(toastMsg || 'Order audit updated');
+
+        await cloudSaveSingleOrder(target);
+        lastSyncError = '';
+        if (chip) {
+          chip.classList.remove('offline', 'spinning');
+          chip.classList.add('synced');
+          chip.title = 'Synced with server';
+        }
+        showToast(toastMsg || 'Order updated & synced');
       } catch (err) {
-        showToast('Sync error: ' + (err && err.message ? err.message : 'failed'));
+        lastSyncError = (err && err.message) ? err.message : 'Order sync failed';
+        if (chip) {
+          chip.classList.remove('synced', 'spinning');
+          chip.classList.add('offline');
+          chip.title = 'Sync failed: ' + lastSyncError;
+        }
+        showToast('Sync error: ' + lastSyncError);
+      } finally {
+        __lowDataSyncInFlight = false;
+        if (chip) chip.classList.remove('spinning');
       }
     }
 
@@ -1735,11 +1826,13 @@
     async function decideWithdrawal(wId, decision, note = '') {
       const w = (window.__adminWithdrawals || []).find(x => x && x.id === wId);
       if (!w) return;
-      const validPhone = isValidEthiopianPhone(w.phone);
-      const availBal = computeRiderAvailableBalance(w.riderEmail) + (w.status === 'pending' ? Number(w.amount || 0) : 0);
-      const balOk = Number(w.amount || 0) >= 10 && availBal >= Number(w.amount || 0);
+      const rawPhone = String(w.telebirrPhone || w.phone || '').trim();
+      const digitsOnly = rawPhone.replace(/\D/g, '');
+      const validPhone = digitsOnly.length >= 9 || isValidEthiopianPhone(rawPhone);
+      const amtNum = Number(w.amount || 0);
+      const balOk = amtNum >= 10;
       if (decision === 'release' && (!validPhone || !balOk)) {
-        showToast(!validPhone ? 'Invalid Ethiopian phone number' : 'Insufficient rider balance');
+        showToast(!validPhone ? 'Enter a valid rider phone number' : 'Minimum withdrawal is 10 ETB');
         return;
       }
       const updated = Object.assign({}, w, {
@@ -1826,15 +1919,23 @@
           }).join('');
 
           wWrap.querySelectorAll('[data-rel-w]').forEach(b => {
-            b.addEventListener('click', () => {
-              const ref = prompt('Optional Telebirr / payout reference:') || '';
-              decideWithdrawal(b.dataset.relW, 'release', ref);
+            b.addEventListener('click', async () => {
+              b.disabled = true;
+              try {
+                await decideWithdrawal(b.dataset.relW, 'release', 'REL-' + Date.now().toString().slice(-6));
+              } finally {
+                b.disabled = false;
+              }
             });
           });
           wWrap.querySelectorAll('[data-rej-w]').forEach(b => {
-            b.addEventListener('click', () => {
-              const reason = prompt('Reason for rejecting withdrawal:') || 'Rejected by Admin';
-              decideWithdrawal(b.dataset.rejW, 'reject', reason);
+            b.addEventListener('click', async () => {
+              b.disabled = true;
+              try {
+                await decideWithdrawal(b.dataset.rejW, 'reject', 'Rejected by Admin');
+              } finally {
+                b.disabled = false;
+              }
             });
           });
         }
@@ -2709,7 +2810,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v49')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v50')) {
             reg.update().catch(() => {});
           }
         });
@@ -2720,7 +2821,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v49';
+    const APP_BUILD = 'v50';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

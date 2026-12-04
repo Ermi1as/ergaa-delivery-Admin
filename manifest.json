@@ -1,7 +1,7 @@
 {
   "id": "./index.html",
-  "name": "Ergaa Delivery - Platform Admin",
-  "short_name": "Ergaa Admin",
+  "name": "E Delivery - Platform Admin",
+  "short_name": "E Admin",
   "description": "Platform admin console for live orders, store catalog management, riders, and cloud sync.",
   "start_url": "./index.html",
   "scope": "./",
@@ -47,14 +47,14 @@
       "sizes": "540x720",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Ergaa Admin Mobile View"
+      "label": "E Admin Mobile View"
     },
     {
       "src": "./screenshot-wide.png",
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Ergaa Admin Desktop & Tablet View"
+      "label": "E Admin Desktop & Tablet View"
     }
   ],
   "prefer_related_applications": false,
@@ -111,7 +111,7 @@
   "file_handlers": [
     {
       "action": "./index.html",
-      "name": "Ergaa Admin data",
+      "name": "E Admin data",
       "accept": {
         "text/csv": [
           ".csv"

@@ -511,6 +511,7 @@
           <span>E Admin Console</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" id="headerShutdownBtn" title="Emergency Shutdown / Resume" style="width:34px;height:34px;border-radius:999px;border:1.5px solid rgba(254,205,211,0.7);background:#e11d48;color:#ffffff;font-size:0.95rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">🚨</button>
           <button type="button" class="sync-chip" id="agentLiveToggleChip" style="background:rgba(16,185,129,0.28);color:#6ee7b7;border-color:rgba(110,231,183,0.5);">● Agent Live</button>
           <button type="button" class="sync-chip" id="cloudSyncChip" aria-label="Sync with server" title="Sync with server">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -654,7 +655,57 @@
         <div id="dbRowsContainer"></div>
       </section>
 
-      <!-- TAB 4: SETTINGS (Matches BK Ledger / Customer / Provider Settings) -->
+
+      <!-- TAB 5: CONTROL CENTER (30-Min Withdrawals, Emergency Shutdown, User/Rider Suspension) -->
+      <section id="tab-control" class="tab-panel">
+        <div class="sec-head">
+          <h3>🛡️ Admin Control Center</h3>
+          <span style="font-size:0.74rem;color:var(--muted);" id="controlShutdownStatusLabel">System Active</span>
+        </div>
+
+        <div class="card" style="border:1.5px solid #fecdd3;background:#fff1f2;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="font-size:0.95rem;color:#9f1239;">🚨 Emergency Shutdown Control</strong>
+              <div style="font-size:0.75rem;color:#881337;" id="shutdownDetailText">Locks Customer &amp; Rider apps and pauses 30-min auto-releases while active.</div>
+            </div>
+            <span class="status-pill" id="shutdownStateBadge" style="background:#dcfce7;color:#166534;">ACTIVE</span>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="shutdownReasonInput">Shutdown / Resume Reason (Optional)</label>
+            <input type="text" id="shutdownReasonInput" placeholder="e.g., Scheduled maintenance or severe weather pause" />
+          </div>
+          <button type="button" class="btn-mob danger" id="controlShutdownActionBtn" style="width:100%;padding:11px;font-weight:800;">
+            🚨 Trigger Emergency Shutdown
+          </button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:0.95rem;color:var(--navy-900);">💸 Rider Withdrawals (30-Min Review)</strong>
+            <span style="font-size:0.74rem;color:var(--muted);" id="adminWithdrawCountLabel">0 pending</span>
+          </div>
+          <div id="adminWithdrawalsContainer"></div>
+        </div>
+
+        <div class="card">
+          <strong style="font-size:0.95rem;color:var(--navy-900);display:block;margin-bottom:8px;">🚫 Suspend Users &amp; Riders</strong>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="suspendByEmailInput">Suspend by Email</label>
+            <input type="email" id="suspendByEmailInput" placeholder="user@example.com" />
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="suspendReasonInput">Suspension Reason</label>
+            <input type="text" id="suspendReasonInput" placeholder="Reason shown on suspended account screen" />
+          </div>
+          <button type="button" class="btn-mob danger" id="suspendByEmailBtn" style="width:100%;margin-bottom:12px;">
+            Suspend Account by Email
+          </button>
+          <div id="adminUsersSuspensionContainer"></div>
+        </div>
+      </section>
+
+            <!-- TAB 4: SETTINGS (Matches BK Ledger / Customer / Provider Settings) -->
       <section id="tab-settings" class="tab-panel">
         <div class="settings-group">
           <div class="settings-group-label">PLATFORM OWNER PROFILE</div>
@@ -752,7 +803,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v37</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v40</span> ›</span>
           </div>
         </div>
       </section>
@@ -781,6 +832,11 @@
       <button type="button" class="nav-btn" data-tab="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Settings</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="control">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Control</span>
+        <span class="nav-badge" id="controlBadge" style="display:none;">0</span>
       </button>
     </nav>
   </div>
@@ -817,8 +873,8 @@
     // =========================================================================
     // RESILIENT SUPABASE SYNC ENGINE FOR `ergaa-delivery_user_data`
     // =========================================================================
-    const SUPABASE_URL = 'https://nfovqqytoursqrnxflkn.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable__UyEJEEjRK8m4z4qCKGqnA_CFLt0Y5i';
+    const SUPABASE_URL = 'https://drzgtgrhldctydidlcsn.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_FRdhjEa-VoLlfwFDXmG3tw_0P5fJ5yg';
     const CLOUD_TABLE = 'ergaa-delivery_user_data';
     const ORDER_PREFIX = 'ergaa_ord:';
     const ORDERS_FEED_KEY = 'ergaa_orders_feed';
@@ -842,6 +898,7 @@
     }
 
     // Low-data & slow-connection resilient fetch helper (20s timeout + automatic retry + backoff)
+    const __origRawRest = rawRest;
     let __lowDataSyncInFlight = false;
     let __consecutiveSyncFailures = 0;
 
@@ -861,6 +918,40 @@
       }
     }
 
+    rawRest = async function(table, queryStr, method = 'GET', bodyObj = null, extraHeaders = {}) {
+      const safeTable = encodeURIComponent(table);
+      const url = `${SUPABASE_URL}/rest/v1/${safeTable}${queryStr ? '?' + queryStr : ''}`;
+      const opts = {
+        method,
+        headers: sbHeaders(extraHeaders)
+      };
+      if (bodyObj !== null && method !== 'GET' && method !== 'HEAD') {
+        opts.body = JSON.stringify(bodyObj);
+      }
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetchWithLowDataTimeout(url, opts, 22000);
+          const txt = await res.text().catch(() => '');
+          let json = null;
+          try { json = txt ? JSON.parse(txt) : null; } catch (_) {}
+          if (!res.ok) {
+            const msg = (json && (json.message || json.hint || json.error_description)) || txt || `HTTP ${res.status}`;
+            throw new Error(`${String(table).toUpperCase()} ${res.status}: ${msg}`);
+          }
+          __consecutiveSyncFailures = 0;
+          return json;
+        } catch (e) {
+          lastErr = e;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 900));
+          }
+        }
+      }
+      __consecutiveSyncFailures = Math.min(6, __consecutiveSyncFailures + 1);
+      const reason = (lastErr && lastErr.message) ? lastErr.message : 'Low data / connection stalled';
+      throw new Error(`Low data / network stalled (${reason})`);
+    };
 
     window.addEventListener('online', () => {
       if (state.admin || state.user) { refreshPlatformData(true).catch(() => {}); }
@@ -876,32 +967,23 @@
     async function rawRest(table, queryStr, method = 'GET', bodyObj = null, extraHeaders = {}) {
       const safeTable = encodeURIComponent(table);
       const url = `${SUPABASE_URL}/rest/v1/${safeTable}${queryStr ? '?' + queryStr : ''}`;
-      const opts = { method, headers: sbHeaders(extraHeaders) };
+      const opts = {
+        method,
+        headers: sbHeaders(extraHeaders)
+      };
       if (bodyObj !== null && method !== 'GET' && method !== 'HEAD') {
         opts.body = JSON.stringify(bodyObj);
       }
-      // Always resolves to { ok, status, text, json } for HTTP replies (callers rely on this shape).
-      // Only genuine network failures / timeouts throw. One retry for network errors and 5xx.
-      let lastErr = null;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const res = await fetchWithLowDataTimeout(url, opts, 22000);
-          const txt = await res.text().catch(() => '');
-          let json = null;
-          try { json = txt ? JSON.parse(txt) : null; } catch (_) {}
-          if (res.status >= 500 && attempt === 0) {
-            await new Promise(r => setTimeout(r, 900));
-            continue;
-          }
-          __consecutiveSyncFailures = 0;
-          return { ok: res.ok, status: res.status, text: txt, json };
-        } catch (e) {
-          lastErr = e;
-          if (attempt === 0) await new Promise(r => setTimeout(r, 900));
-        }
+      let res;
+      try {
+        res = await fetch(url, opts);
+      } catch (e) {
+        throw new Error(`Network unreachable (${(e && e.message) || 'fetch failed'})`);
       }
-      __consecutiveSyncFailures = Math.min(6, __consecutiveSyncFailures + 1);
-      throw new Error(`Network unreachable (${(lastErr && lastErr.message) || 'fetch failed'})`);
+      const txt = await res.text().catch(() => '');
+      let json = null;
+      try { json = txt ? JSON.parse(txt) : null; } catch (_) {}
+      return { ok: res.ok, status: res.status, text: txt, json };
     }
 
     function parsePayloadValue(raw) {
@@ -919,7 +1001,7 @@
       if (!res.ok) {
         const q2 = `user_email=eq.${encodeURIComponent(rowKey)}&select=*&limit=1`;
         const res2 = await rawRest(CLOUD_TABLE, q2, 'GET');
-        if (!res2.ok) throw new Error(`GET ${res2.status}: ${String(res2.text || '').slice(0, 180)}`);
+        if (!res2.ok) throw new Error(`GET ${res.status}: ${res.text.slice(0, 180)}`);
         res = res2;
       }
       if (!Array.isArray(res.json) || !res.json.length) return null;
@@ -969,7 +1051,7 @@
         { 'Prefer': 'return=representation' }
       );
       if (!postRes.ok) {
-        throw new Error(`SAVE ${postRes.status}: ${String(postRes.text || '').slice(0, 190)}`);
+        throw new Error(`SAVE ${postRes.status}: ${postRes.text.slice(0, 190)}`);
       }
       return Array.isArray(postRes.json) ? postRes.json[0] : postRes.json;
     }
@@ -977,7 +1059,7 @@
     async function cloudDeleteRow(rowKey) {
       const q = `email=eq.${encodeURIComponent(rowKey)}`;
       const res = await rawRest(CLOUD_TABLE, q, 'DELETE');
-      if (!res.ok) throw new Error(`DELETE ${res.status}: ${String(res.text || '').slice(0, 150)}`);
+      if (!res.ok) throw new Error(`DELETE ${res.status}: ${res.text.slice(0, 150)}`);
     }
 
     async function cloudListAllRows() {
@@ -986,7 +1068,7 @@
       if (!res.ok) {
         res = await rawRest(CLOUD_TABLE, 'select=*&limit=300', 'GET');
       }
-      if (!res.ok) throw new Error(`LIST ${res.status}: ${String(res.text || '').slice(0, 160)}`);
+      if (!res.ok) throw new Error(`LIST ${res.status}: ${res.text.slice(0, 160)}`);
       return (Array.isArray(res.json) ? res.json : []).map(r => ({
         user_email: r.email || r.user_email || '',
         payload: parsePayloadValue(r.payload !== null && r.payload !== undefined ? r.payload : r.records),
@@ -1007,7 +1089,7 @@
           if (res.ok && Array.isArray(res.json)) {
             rows = rows.concat(res.json);
           } else if (!res.ok) {
-            lastErr = new Error(`ORDERS ${res.status}: ${String(res.text || '').slice(0, 180)}`);
+            lastErr = new Error(`ORDERS ${res.status}: ${res.text.slice(0, 180)}`);
           }
         } catch (e) {
           lastErr = e;
@@ -1227,7 +1309,7 @@
         ]);
 
         state.orders = allOrders;
-        if (catalogPayload && Array.isArray(catalogPayload.stores) && catalogPayload.stores.length) {
+        if (catalogPayload && Array.isArray(catalogPayload.stores) && catalogPayload.stores.length && !window.__hasUnpublishedCatalogEdits) {
           state.catalog = catalogPayload.stores;
         }
         if (Array.isArray(allRows)) {
@@ -1515,7 +1597,7 @@
     // POST ITEMS & UPLOAD PICTURES FOR SHOPS & SERVICES (Syncs to Customer & Rider)
     // =========================================================================
 
-    function compressImageFileToDataUrl(file, maxDim = 320, quality = 0.76) {
+    function compressImageFileToDataUrl(file, maxDim = 720, quality = 0.82) {
       return new Promise((resolve, reject) => {
         if (!file || !file.type || !file.type.startsWith('image/')) {
           reject(new Error('Please select a valid image file'));
@@ -1551,6 +1633,281 @@
       });
     }
 
+    
+    const SHUTDOWN_STATE_KEY = 'ergaa_system_shutdown_state';
+    const SUSPENDED_ACCOUNTS_KEY = 'ergaa_suspended_accounts';
+    const WITHDRAW_PREFIX = 'ergaa_withdraw:';
+    const ETH_PHONE_RE = /^(?:\+?251|0)?9\d{8}$/;
+
+    window.__hasUnpublishedCatalogEdits = false;
+    window.__autoPublishTimer = null;
+    window.__shutdownConfirmPending = false;
+    window.__systemControlState = { active: false, reason: '', updatedAt: 0, updatedBy: '' };
+    window.__suspendedAccounts = {};
+    window.__adminWithdrawals = [];
+
+    function isValidEthiopianPhone(phone) {
+      return ETH_PHONE_RE.test(String(phone || '').replace(/[\s\-()]/g, ''));
+    }
+
+    function computeRiderAvailableBalance(riderEmail) {
+      const em = String(riderEmail || '').trim().toLowerCase();
+      if (!em) return 0;
+      const deliveredCut = (state.orders || [])
+        .filter(o => o && o.status === 'delivered' && String(o.providerEmail || '').trim().toLowerCase() === em)
+        .reduce((sum, o) => sum + (Number(o.deliveryFee || o.fee || 60) * 0.70), 0);
+      const deducted = (window.__adminWithdrawals || [])
+        .filter(w => w && String(w.riderEmail || '').trim().toLowerCase() === em && (w.status === 'pending' || w.status === 'successful'))
+        .reduce((sum, w) => sum + Number(w.amount || 0), 0);
+      return Math.max(0, Number((deliveredCut - deducted).toFixed(2)));
+    }
+
+    async function publishCatalogNow(autoMode = false) {
+      try {
+        await cloudUpsertRow(CATALOG_FEED_KEY, {
+          stores: state.catalog,
+          updatedBy: (state.admin && state.admin.email) || 'admin',
+          updatedAt: Date.now()
+        });
+        window.__hasUnpublishedCatalogEdits = false;
+        showToast(autoMode ? 'Posted live to Customer App ✓' : 'Catalog & pictures published live to Customer App!');
+      } catch (err) {
+        showToast('Failed to publish catalog: ' + (err && err.message ? err.message : 'network error'));
+      }
+    }
+
+    function markCatalogChangedAndAutoPublish() {
+      window.__hasUnpublishedCatalogEdits = true;
+      saveLocal();
+      if (window.__autoPublishTimer) {
+        clearTimeout(window.__autoPublishTimer);
+      }
+      window.__autoPublishTimer = setTimeout(() => {
+        publishCatalogNow(true);
+      }, 3000);
+    }
+
+    async function loadControlCenterData() {
+      try {
+        const [shRow, suspRow, allRows] = await Promise.all([
+          cloudGetRow(SHUTDOWN_STATE_KEY).catch(() => null),
+          cloudGetRow(SUSPENDED_ACCOUNTS_KEY).catch(() => null),
+          cloudListAllRows().catch(() => [])
+        ]);
+        if (shRow && typeof shRow === 'object') {
+          window.__systemControlState = Object.assign({ active: false, reason: '', updatedAt: 0 }, shRow);
+        }
+        if (suspRow && typeof suspRow === 'object') {
+          window.__suspendedAccounts = suspRow.accounts && typeof suspRow.accounts === 'object' ? suspRow.accounts : suspRow;
+        }
+        const withdrawals = [];
+        const knownEmails = new Set();
+        (state.orders || []).forEach(o => {
+          if (o && o.customerEmail) knownEmails.add(String(o.customerEmail).trim().toLowerCase());
+          if (o && o.providerEmail) knownEmails.add(String(o.providerEmail).trim().toLowerCase());
+        });
+        (allRows || []).forEach(r => {
+          const key = String(r.email || r.user_email || '');
+          const p = r.payload || {};
+          if (key.startsWith(WITHDRAW_PREFIX)) {
+            withdrawals.push(Object.assign({ id: key.replace(WITHDRAW_PREFIX, '') }, p));
+          } else if (key.includes('@')) {
+            knownEmails.add(key.trim().toLowerCase());
+          }
+          if (p && p.role && p.email) {
+            knownEmails.add(String(p.email).trim().toLowerCase());
+          }
+        });
+        window.__adminWithdrawals = withdrawals.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        window.__knownAccountEmails = Array.from(knownEmails).filter(Boolean);
+        renderControlCenter();
+      } catch (_) {}
+    }
+
+    async function setEmergencyShutdownState(active, reason = '') {
+      const payload = {
+        active: Boolean(active),
+        reason: String(reason || '').trim(),
+        updatedAt: Date.now(),
+        updatedBy: (state.admin && state.admin.email) || 'admin'
+      };
+      await cloudUpsertRow(SHUTDOWN_STATE_KEY, payload);
+      window.__systemControlState = payload;
+      window.__shutdownConfirmPending = false;
+      renderControlCenter();
+      showToast(payload.active ? 'Emergency shutdown activated' : 'System resumed');
+    }
+
+    async function setAccountSuspension(email, suspended, reason = '') {
+      const norm = String(email || '').trim().toLowerCase();
+      if (!norm) {
+        showToast('Enter a valid email address');
+        return;
+      }
+      const nextMap = Object.assign({}, window.__suspendedAccounts || {});
+      if (suspended) {
+        nextMap[norm] = {
+          suspended: true,
+          reason: String(reason || '').trim() || 'Account suspended by administrator.',
+          updatedAt: Date.now()
+        };
+      } else {
+        delete nextMap[norm];
+      }
+      await cloudUpsertRow(SUSPENDED_ACCOUNTS_KEY, { accounts: nextMap, updatedAt: Date.now() });
+      window.__suspendedAccounts = nextMap;
+      if (!Array.isArray(window.__knownAccountEmails)) window.__knownAccountEmails = [];
+      if (!window.__knownAccountEmails.includes(norm)) window.__knownAccountEmails.push(norm);
+      renderControlCenter();
+      showToast(suspended ? `Suspended ${norm}` : `Reinstated ${norm}`);
+    }
+
+    async function decideWithdrawal(wId, decision, note = '') {
+      const w = (window.__adminWithdrawals || []).find(x => x && x.id === wId);
+      if (!w) return;
+      const validPhone = isValidEthiopianPhone(w.phone);
+      const availBal = computeRiderAvailableBalance(w.riderEmail) + (w.status === 'pending' ? Number(w.amount || 0) : 0);
+      const balOk = Number(w.amount || 0) >= 10 && availBal >= Number(w.amount || 0);
+      if (decision === 'release' && (!validPhone || !balOk)) {
+        showToast(!validPhone ? 'Invalid Ethiopian phone number' : 'Insufficient rider balance');
+        return;
+      }
+      const updated = Object.assign({}, w, {
+        status: decision === 'release' ? 'successful' : 'rejected',
+        decidedAt: Date.now(),
+        decidedBy: (state.admin && state.admin.email) || 'admin',
+        telebirrRef: decision === 'release' ? (String(note || '').trim() || ('REL-' + Date.now().toString().slice(-6))) : '',
+        rejectReason: decision === 'reject' ? (String(note || '').trim() || 'Rejected by Admin') : ''
+      });
+      await cloudUpsertRow(WITHDRAW_PREFIX + w.id, updated);
+      await loadControlCenterData();
+      showToast(decision === 'release' ? `Released ${money(w.amount)}` : `Rejected withdrawal for ${w.riderEmail}`);
+    }
+
+    function renderControlCenter() {
+      const sh = window.__systemControlState || { active: false, reason: '' };
+      const lbl = document.getElementById('controlShutdownStatusLabel');
+      const badge = document.getElementById('shutdownStateBadge');
+      const det = document.getElementById('shutdownDetailText');
+      const btn = document.getElementById('controlShutdownActionBtn');
+      const hdrBtn = document.getElementById('headerShutdownBtn');
+      const ctrlBadge = document.getElementById('controlBadge');
+
+      if (lbl) lbl.textContent = sh.active ? 'Shutdown Active' : 'System Active';
+      if (badge) {
+        badge.textContent = sh.active ? 'SHUTDOWN' : 'ACTIVE';
+        badge.style.background = sh.active ? '#fee2e2' : '#dcfce7';
+        badge.style.color = sh.active ? '#991b1b' : '#166534';
+      }
+      if (det) {
+        det.textContent = sh.active
+          ? `Paused: ${sh.reason || 'System temporarily paused by Admin'}. Auto-releases are paused while shut down.`
+          : 'Locks Customer & Rider apps and pauses 30-min auto-releases while active.';
+      }
+      if (btn) {
+        if (sh.active) {
+          btn.textContent = window.__shutdownConfirmPending ? 'Tap Again to Confirm Resume System' : '✅ Resume System Operations';
+          btn.className = 'btn-mob emerald';
+        } else {
+          btn.textContent = window.__shutdownConfirmPending ? 'Tap Again to Confirm Emergency Shutdown' : '🚨 Trigger Emergency Shutdown';
+          btn.className = 'btn-mob danger';
+        }
+      }
+      if (hdrBtn) {
+        hdrBtn.style.background = sh.active ? '#16a34a' : '#e11d48';
+      }
+
+      const pendingW = (window.__adminWithdrawals || []).filter(w => w && w.status === 'pending');
+      const wCnt = document.getElementById('adminWithdrawCountLabel');
+      if (wCnt) wCnt.textContent = `${pendingW.length} pending`;
+      if (ctrlBadge) {
+        ctrlBadge.style.display = pendingW.length > 0 ? 'grid' : 'none';
+        ctrlBadge.textContent = String(pendingW.length);
+      }
+
+      const wWrap = document.getElementById('adminWithdrawalsContainer');
+      if (wWrap) {
+        if (!pendingW.length) {
+          wWrap.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:8px 0;">No pending rider withdrawals.</div>`;
+        } else {
+          wWrap.innerHTML = pendingW.map(w => {
+            const phoneOk = isValidEthiopianPhone(w.phone);
+            const balOk = Number(w.amount || 0) >= 10;
+            const remMs = Math.max(0, (Number(w.createdAt || Date.now()) + 30 * 60 * 1000) - Date.now());
+            const mins = Math.floor(remMs / 60000);
+            const secs = Math.floor((remMs % 60000) / 1000);
+            return `
+              <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:#f8fafc;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong>${w.riderName || w.riderEmail}</strong>
+                  <span class="status-pill st-pending">PENDING • ${mins}m ${secs}s</span>
+                </div>
+                <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">
+                  Amount: <strong>${money(w.amount)}</strong> • Phone: <strong>${w.phone || '-'}</strong> (${phoneOk ? '✅ Valid ET' : '❌ Invalid ET'}) • Balance Check: ${balOk ? '✅ OK' : '❌ Check'}
+                </div>
+                <div style="font-size:0.73rem;color:var(--muted);">${w.riderEmail}</div>
+                <div class="btn-grid-2" style="margin-top:8px;">
+                  <button type="button" class="btn-mob emerald" data-rel-w="${w.id}">✓ Release</button>
+                  <button type="button" class="btn-mob danger" data-rej-w="${w.id}">✕ Reject</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          wWrap.querySelectorAll('[data-rel-w]').forEach(b => {
+            b.addEventListener('click', () => {
+              const ref = prompt('Optional Telebirr / payout reference:') || '';
+              decideWithdrawal(b.dataset.relW, 'release', ref);
+            });
+          });
+          wWrap.querySelectorAll('[data-rej-w]').forEach(b => {
+            b.addEventListener('click', () => {
+              const reason = prompt('Reason for rejecting withdrawal:') || 'Rejected by Admin';
+              decideWithdrawal(b.dataset.rejW, 'reject', reason);
+            });
+          });
+        }
+      }
+
+      const uWrap = document.getElementById('adminUsersSuspensionContainer');
+      if (uWrap) {
+        const suspMap = window.__suspendedAccounts || {};
+        const allEmails = Array.from(new Set([...(window.__knownAccountEmails || []), ...Object.keys(suspMap)])).filter(Boolean);
+        if (!allEmails.length) {
+          uWrap.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">No customer or rider accounts recorded yet. Use the email box above to suspend an account.</div>`;
+        } else {
+          uWrap.innerHTML = allEmails.map(em => {
+            const info = suspMap[em];
+            const isSusp = Boolean(info && info.suspended);
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:#fff;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:0.82rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;">${em}</div>
+                  <div style="font-size:0.72rem;color:${isSusp ? '#be123c' : '#15803d'};">${isSusp ? ('Suspended: ' + (info.reason || 'Policy violation')) : 'Active'}</div>
+                </div>
+                <button type="button" class="btn-mob ${isSusp ? 'emerald' : 'danger'}" style="width:auto;padding:6px 10px;font-size:0.74rem;" data-toggle-susp="${em}" data-susp-state="${isSusp ? '1' : '0'}">
+                  ${isSusp ? 'Reinstate' : 'Suspend'}
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          uWrap.querySelectorAll('[data-toggle-susp]').forEach(b => {
+            b.addEventListener('click', () => {
+              const em = b.dataset.toggleSusp;
+              const currentlySusp = b.dataset.suspState === '1';
+              if (currentlySusp) {
+                setAccountSuspension(em, false, '');
+              } else {
+                const r = (document.getElementById('suspendReasonInput') && document.getElementById('suspendReasonInput').value.trim()) || prompt('Enter suspension reason:') || 'Account suspended by Admin';
+                setAccountSuspension(em, true, r);
+              }
+            });
+          });
+        }
+      }
+    }
+
     function renderCatalogAdmin() {
       const wrap = document.getElementById('catalogAdminContainer');
       document.getElementById('catalogCountLabel').textContent = `${state.catalog.length} shops/services`;
@@ -1562,6 +1919,7 @@
             <div style="min-width:0;flex:1;">
               <strong style="font-size:0.98rem; color:var(--navy-900); display:block;">${st.name}</strong>
               <div style="font-size:0.75rem; color:var(--muted);">${st.category} • ETA ${st.eta || '25 min'} • Fee: <strong>${money(st.fee)}</strong></div>
+              <button type="button" class="btn-mob" data-shop-cover="${sIdx}" style="margin-top:6px;padding:6px 10px;width:auto;font-size:0.75rem;">📷 Add/Change Shop Cover Photo</button>
             </div>
           </div>
 
@@ -1595,7 +1953,30 @@
           state.catalog.splice(Number(btn.dataset.delStore), 1);
           saveLocal();
           renderCatalogAdmin();
-          showToast('Shop removed — tap Publish Live to App');
+          markCatalogChangedAndAutoPublish(); showToast('Shop removed — publishing live...');
+        });
+      });
+
+      wrap.querySelectorAll('[data-shop-cover]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sIdx = Number(btn.dataset.shopCover);
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/*';
+          inp.addEventListener('change', async () => {
+            const file = inp.files && inp.files[0];
+            if (!file) return;
+            try {
+              const dataUrl = await compressImageFileToDataUrl(file, 720, 0.84);
+              state.catalog[sIdx].image = dataUrl;
+              renderCatalogAdmin();
+              markCatalogChangedAndAutoPublish();
+              showToast('Shop cover updated — publishing live...');
+            } catch (err) {
+              showToast(err && err.message ? err.message : 'Failed to load cover image');
+            }
+          });
+          inp.click();
         });
       });
 
@@ -1605,7 +1986,7 @@
           state.catalog[sIdx].items.splice(iIdx, 1);
           saveLocal();
           renderCatalogAdmin();
-          showToast('Item removed');
+          markCatalogChangedAndAutoPublish(); showToast('Item removed — publishing live...');
         });
       });
 
@@ -1665,7 +2046,7 @@
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
-              showToast('Item updated — tap Publish Live to App');
+              markCatalogChangedAndAutoPublish(); showToast('Item updated — publishing live...');
             });
           });
         });
@@ -1730,7 +2111,7 @@
               saveLocal();
               renderCatalogAdmin();
               closeAdminModal();
-              showToast('Item added — tap Publish Live to App');
+              markCatalogChangedAndAutoPublish(); showToast('Item added — publishing live...');
             });
           });
         });
@@ -1814,23 +2195,52 @@
           saveLocal();
           renderCatalogAdmin();
           closeAdminModal();
-          showToast('Shop created — add items and tap Publish Live to App');
+          markCatalogChangedAndAutoPublish(); showToast('Shop created — publishing live...');
         });
       });
     });
 
-    document.getElementById('publishCatalogBtn').addEventListener('click', async () => {
-      try {
-        await cloudUpsertRow(CATALOG_FEED_KEY, {
-          stores: state.catalog,
-          updatedBy: state.admin.email,
-          updatedAt: Date.now()
+    document.getElementById('publishCatalogBtn').addEventListener('click', () => publishCatalogNow(false));
+
+    (function initAdminControlAndAutoPublish() {
+      const shBtn = document.getElementById('controlShutdownActionBtn');
+      const hdrBtn = document.getElementById('headerShutdownBtn');
+      const handleShTap = () => {
+        const reason = (document.getElementById('shutdownReasonInput') && document.getElementById('shutdownReasonInput').value.trim()) || '';
+        const currentlyActive = Boolean(window.__systemControlState && window.__systemControlState.active);
+        if (!window.__shutdownConfirmPending) {
+          window.__shutdownConfirmPending = true;
+          renderControlCenter();
+          showToast(currentlyActive ? 'Tap once more to confirm Resume' : 'Tap once more to confirm Emergency Shutdown');
+          return;
+        }
+        setEmergencyShutdownState(!currentlyActive, reason);
+      };
+      if (shBtn) shBtn.addEventListener('click', handleShTap);
+      if (hdrBtn) {
+        hdrBtn.addEventListener('click', () => {
+          switchTab('control');
+          loadControlCenterData();
+          handleShTap();
         });
-        showToast('Catalog & pictures published live to Customer App!');
-      } catch (err) {
-        showToast('Failed to publish: ' + (err && err.message ? err.message : 'check connection'));
       }
-    });
+      const suspEmailBtn = document.getElementById('suspendByEmailBtn');
+      if (suspEmailBtn) {
+        suspEmailBtn.addEventListener('click', () => {
+          const em = (document.getElementById('suspendByEmailInput') && document.getElementById('suspendByEmailInput').value.trim()) || '';
+          const reason = (document.getElementById('suspendReasonInput') && document.getElementById('suspendReasonInput').value.trim()) || 'Account suspended by Admin';
+          setAccountSuspension(em, true, reason);
+        });
+      }
+      document.querySelectorAll('.nav-btn[data-tab="control"]').forEach(nb => {
+        nb.addEventListener('click', () => loadControlCenterData());
+      });
+      setInterval(() => {
+        if (state.admin && document.visibilityState === 'visible') {
+          loadControlCenterData();
+        }
+      }, 15000);
+    })();
 
 
     const PAYMENT_INFO_KEY = 'ergaa_payment_info';
@@ -2305,7 +2715,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v37')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v40')) {
             reg.update().catch(() => {});
           }
         });
@@ -2316,7 +2726,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v38';
+    const APP_BUILD = 'v40';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

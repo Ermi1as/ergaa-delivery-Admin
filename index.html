@@ -815,7 +815,7 @@
               </div>
               <span class="settings-name">Check for Updates</span>
             </div>
-            <span class="settings-right"><span id="appVersionLabel">v45</span> ›</span>
+            <span class="settings-right"><span id="appVersionLabel">v46</span> ›</span>
           </div>
         </div>
       </section>
@@ -1799,7 +1799,8 @@
           wWrap.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);padding:8px 0;">No pending rider withdrawals.</div>`;
         } else {
           wWrap.innerHTML = pendingW.map(w => {
-            const phoneOk = isValidEthiopianPhone(w.phone);
+            const wPhone = w.telebirrPhone || w.phone || '';
+            const phoneOk = isValidEthiopianPhone(wPhone);
             const balOk = Number(w.amount || 0) >= 10;
             const remMs = Math.max(0, (Number(w.createdAt || Date.now()) + 30 * 60 * 1000) - Date.now());
             const mins = Math.floor(remMs / 60000);
@@ -1811,7 +1812,7 @@
                   <span class="status-pill st-pending">PENDING • ${mins}m ${secs}s</span>
                 </div>
                 <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">
-                  Amount: <strong>${money(w.amount)}</strong> • Phone: <strong>${w.phone || '-'}</strong> (${phoneOk ? '✅ Valid ET' : '❌ Invalid ET'}) • Balance Check: ${balOk ? '✅ OK' : '❌ Check'}
+                  Amount: <strong>${money(w.amount)}</strong> • Phone: <strong>${wPhone || '-'}</strong> (${phoneOk ? '✅ Valid ET' : '❌ Invalid ET'}) • Balance Check: ${balOk ? '✅ OK' : '❌ Check'}
                 </div>
                 <div style="font-size:0.73rem;color:var(--muted);">${w.riderEmail}</div>
                 <div class="btn-grid-2" style="margin-top:8px;">
@@ -2692,7 +2693,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v45')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v46')) {
             reg.update().catch(() => {});
           }
         });
@@ -2703,7 +2704,7 @@
     // =========================================================================
     // CHECK FOR UPDATES (Force-clears SW & caches and reloads latest version)
     // =========================================================================
-    const APP_BUILD = 'v45';
+    const APP_BUILD = 'v46';
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
     (function () {
       const el = document.getElementById('appVersionLabel');

@@ -1,4 +1,7 @@
 {
+  "v41": [
+    "Fixed 'Offline: Cannot read properties of undefined (reading slice)' by removing duplicate rawRest override and adding null-safe error text handling"
+  ],
   "v40": [
     "Added 3s auto-publish with unpublished-edit protection, 720px shop cover photo uploader, Control tab with 30-min withdrawal review, emergency shutdown, and user/rider suspension"
   ],

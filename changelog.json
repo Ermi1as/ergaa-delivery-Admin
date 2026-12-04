@@ -1,4 +1,10 @@
 {
+  "v47": [
+    "Updated circular sync button to show 'Account synced' on success or exact failure reason when sync fails"
+  ],
+  "v46": [
+    "Fixed rider withdrawal Telebirr phone field mapping in Admin Control tab"
+  ],
   "v45": [
     "Adopted BK Ledger cross-device cloud profile/order sync, network-first Service Worker, zero-flash session boot, and scroll-position persistence"
   ],

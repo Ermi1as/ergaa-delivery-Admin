@@ -1,4 +1,7 @@
 {
+  "v58": [
+    "Fixed 'Cannot access APP_BUILD before initialization' error when sending broadcast announcements in Admin Control Center."
+  ],
   "v57": [
     "Removed the Data Management CSV backup/restore section from Settings across all apps and stopped the Direct Message to Support Team dialog from auto-opening on Customer refresh."
   ],

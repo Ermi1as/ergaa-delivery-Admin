@@ -1108,7 +1108,7 @@
             </div>
             <div class="update-row-actions">
               <button type="button" class="update-refresh-pill" id="forceRefreshAppBtn" title="Refresh & Reload App">↻ Refresh</button>
-              <span class="settings-right"><span id="appVersionLabel">v57</span> ›</span>
+              <span class="settings-right"><span id="appVersionLabel">v58</span> ›</span>
             </div>
           </div>
         </div>
@@ -1173,6 +1173,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    var APP_BUILD = 'v58';
 
 
 
@@ -2348,6 +2349,15 @@
       if (hdrBtn) {
         hdrBtn.style.background = sh.active ? '#16a34a' : '#e11d48';
       }
+      cloudGetRow(ANNOUNCEMENT_FEED_KEY).then((ann) => {
+        const aLbl = document.getElementById('activeAnnounceStatusLabel');
+        if (!aLbl) return;
+        if (ann && ann.id && ann.message && ann.active !== false) {
+          aLbl.textContent = 'Live (' + (ann.audience || 'all') + '): ' + (ann.title || 'Announcement');
+        } else {
+          aLbl.textContent = 'No active broadcast';
+        }
+      }).catch(() => {});
 
       const pendingW = (window.__adminWithdrawals || []).filter(w => w && w.status === 'pending');
       const wCnt = document.getElementById('adminWithdrawCountLabel');
@@ -3286,7 +3296,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v57')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v58')) {
             reg.update().catch(() => {});
           }
         });
@@ -3297,7 +3307,7 @@
     // =========================================================================
     // CHECK FOR UPDATES & REFRESH (Shows "Updated to vX / What's new:" dialog)
     // =========================================================================
-    const APP_BUILD = 'v57';
+    // APP_BUILD defined at top of script
     function buildNum(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
 
     function showUpdateNotesModal(titleText, notesText) {

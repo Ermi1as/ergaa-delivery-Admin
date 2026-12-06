@@ -1,4 +1,7 @@
 {
+  "v59": [
+    "Upgraded Supabase sync engine with no-store cache bypass, persistent offline write queue with automatic retry, schema-adaptive upserts, and lightweight targeted queries for reliable 4G/cross-device sync."
+  ],
   "v58": [
     "Fixed 'Cannot access APP_BUILD before initialization' error when sending broadcast announcements in Admin Control Center."
   ],

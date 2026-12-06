@@ -1216,7 +1216,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    var APP_BUILD = 'v64';
+    var APP_BUILD = 'v65';
 
 
 
@@ -1258,6 +1258,8 @@
     const PENDING_WRITES_KEY = 'ergaa_pending_writes_v1';
     let __syncInFlight = false;
     let __syncQueued = false;
+    let __syncQueuedLoud = false;
+    var __lowDataSyncInFlight = false;
 
     function loadPendingWrites() {
       try {
@@ -1365,6 +1367,26 @@
       return raw;
     }
 
+    const __rowStampCache = {};
+    async function cloudGetRowIfChanged(rowKey) {
+      // Returns { changed:boolean, payload } – downloads the full row only when updated_at moved.
+      try {
+        const probe = await rawRest(CLOUD_TABLE, `email=eq.${encodeURIComponent(rowKey)}&select=updated_at&limit=1`, 'GET');
+        if (probe.ok && Array.isArray(probe.json)) {
+          if (!probe.json.length) return { changed: false, payload: null, missing: true };
+          const stamp = String(probe.json[0].updated_at || '');
+          if (stamp && __rowStampCache[rowKey] && __rowStampCache[rowKey].stamp === stamp) {
+            return { changed: false, payload: __rowStampCache[rowKey].payload };
+          }
+          const payload = await cloudGetRow(rowKey);
+          __rowStampCache[rowKey] = { stamp, payload };
+          return { changed: true, payload };
+        }
+      } catch (_) {}
+      const payload = await cloudGetRow(rowKey);
+      return { changed: true, payload };
+    }
+
     async function cloudGetRow(rowKey) {
       const q = `email=eq.${encodeURIComponent(rowKey)}&select=*&limit=1`;
       let res = await rawRest(CLOUD_TABLE, q, 'GET');
@@ -1434,11 +1456,20 @@
       let flushed = 0;
       for (const k of keys) {
         const entry = q[k];
-        if (!entry || entry.payload === undefined) {
-          clearPendingWrite(k);
-          continue;
-        }
+        if (!entry) { clearPendingWrite(k); continue; }
         try {
+          if (k.startsWith(ORDER_PREFIX)) {
+            if (entry.patch) {
+              const r = await cloudPatchOrder(k.slice(ORDER_PREFIX.length), entry.patch);
+              if (r && r.queued) continue;          // still offline
+              clearPendingWrite(k); flushed++;
+            } else if (entry.payload) {
+              await cloudCreateOrderIfAbsent(entry.payload);   // never overwrite a live order with an old snapshot
+              clearPendingWrite(k); flushed++;
+            } else { clearPendingWrite(k); }
+            continue;
+          }
+          if (entry.payload === undefined) { clearPendingWrite(k); continue; }
           await cloudUpsertRowDirect(k, entry.payload);
           clearPendingWrite(k);
           flushed++;
@@ -1476,20 +1507,135 @@
       }));
     }
 
-    async function cloudFetchAllOrders() {
-      const patterns = [
-        `email=like.${encodeURIComponent(ORDER_PREFIX + '%')}&select=*&order=updated_at.desc&limit=500`,
-        `user_email=like.${encodeURIComponent(ORDER_PREFIX + '%')}&select=*&order=updated_at.desc&limit=500`
+    // ---------------------------------------------------------------------
+    // ORDER SYNC (v-fix): incremental polling, atomic creates, compare-and-swap patches
+    // ---------------------------------------------------------------------
+    const __orderCache = new Map();          // id -> order payload (merged view of cloud)
+    let __orderCacheStamp = 0;               // newest updated_at (ms) seen from cloud
+    let __orderLastFull = 0;                 // last time we pulled the complete list
+    const ORDER_FULL_REFRESH_MS = 90 * 1000; // periodic full pull catches deletions / clock skew
+    const ORDER_OVERLAP_MS = 10 * 60 * 1000; // incremental window overlap (device clock skew safety)
+
+    function __normOrderEmails(o) {
+      if (!o || typeof o !== 'object') return o;
+      if (o.customerEmail) o.customerEmail = String(o.customerEmail).trim().toLowerCase();
+      if (o.providerEmail) o.providerEmail = String(o.providerEmail).trim().toLowerCase();
+      return o;
+    }
+
+    function __isNetworkError(err) {
+      return /Network unreachable|timed out|Failed to fetch|blocked/i.test(String((err && err.message) || err || ''));
+    }
+
+    async function cloudGetRowFull(rowKey) {
+      const q = `email=eq.${encodeURIComponent(rowKey)}&select=*&limit=1`;
+      const res = await rawRest(CLOUD_TABLE, q, 'GET');
+      if (!res.ok) throw new Error(formatCloudHttpError(res.status, res.text));
+      if (!Array.isArray(res.json) || !res.json.length) return null;
+      const row = res.json[0];
+      return {
+        payload: parsePayloadValue(row.payload !== null && row.payload !== undefined ? row.payload : row.records),
+        updated_at: row.updated_at || ''
+      };
+    }
+
+    // Insert a brand-new order ONLY if the id is free. Never overwrites an existing (newer) row.
+    async function cloudCreateOrderIfAbsent(orderObj) {
+      if (!orderObj || !orderObj.id) return { created: false };
+      __normOrderEmails(orderObj);
+      const key = ORDER_PREFIX + orderObj.id;
+      const nowIso = new Date().toISOString();
+      const bodies = [
+        { email: key, user_email: key, payload: orderObj, updated_at: nowIso },
+        { email: key, payload: orderObj, updated_at: nowIso },
+        { email: key, records: orderObj, updated_at: nowIso }
       ];
+      let last = null;
+      for (const body of bodies) {
+        const res = await rawRest(CLOUD_TABLE, 'on_conflict=email', 'POST', [body],
+          { 'Prefer': 'return=representation,resolution=ignore-duplicates' });
+        if (res.ok) {
+          const created = Array.isArray(res.json) ? res.json.length > 0 : true;
+          if (created) { __orderCache.set(orderObj.id, Object.assign({}, orderObj)); clearPendingWrite(key); }
+          return { created };
+        }
+        last = res;
+        if (res.status === 401 || res.status === 403 || res.status === 404) break;
+      }
+      throw new Error(formatCloudHttpError((last && last.status) || 0, (last && last.text) || ''));
+    }
+
+    // Read-modify-write with optimistic concurrency. `change` = plain object (shallow merge)
+    // or function(order). `guard(order)` may return a reason string to abort.
+    async function cloudPatchOrder(orderId, change, guard) {
+      const key = ORDER_PREFIX + orderId;
+      try {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const row = await cloudGetRowFull(key);
+          if (!row || !row.payload || typeof row.payload !== 'object') return { ok: false, reason: 'not_found' };
+          const base = Object.assign({}, row.payload);
+          if (typeof guard === 'function') {
+            const why = guard(base);
+            if (why) { __orderCache.set(orderId, Object.assign({}, base)); return { ok: false, reason: String(why), order: base }; }
+          }
+          const readStamp = base.updatedAt;
+          if (typeof change === 'function') change(base); else Object.assign(base, change);
+          __normOrderEmails(base);
+          base.updatedAt = Math.max(Date.now(), Number(readStamp || 0) + 1);
+          const cond = (readStamp === undefined || readStamp === null)
+            ? 'payload->>updatedAt=is.null'
+            : 'payload->>updatedAt=eq.' + encodeURIComponent(String(readStamp));
+          const res = await rawRest(CLOUD_TABLE, `email=eq.${encodeURIComponent(key)}&${cond}`, 'PATCH',
+            { payload: base, updated_at: new Date().toISOString() }, { 'Prefer': 'return=representation' });
+          if (res.ok) {
+            if (Array.isArray(res.json) && res.json.length) {
+              __orderCache.set(orderId, Object.assign({}, base));
+              clearPendingWrite(key);
+              return { ok: true, order: base };
+            }
+            await new Promise(r => setTimeout(r, 120 + Math.random() * 180));
+            continue; // somebody else wrote between our read and write: retry on fresh data
+          }
+          // Server rejected the conditional filter: degrade to plain read-merge-write
+          await cloudUpsertRowDirect(key, base);
+          __orderCache.set(orderId, Object.assign({}, base));
+          clearPendingWrite(key);
+          return { ok: true, order: base };
+        }
+        return { ok: false, reason: 'conflict' };
+      } catch (err) {
+        if (typeof change !== 'function' && __isNetworkError(err)) {
+          try {
+            const q = loadPendingWrites();
+            const prev = (q[key] && q[key].patch) || {};
+            q[key] = { patch: Object.assign({}, prev, change), queuedAt: Date.now() };
+            localStorage.setItem(PENDING_WRITES_KEY, JSON.stringify(q));
+          } catch (_) {}
+          return { ok: true, queued: true };
+        }
+        throw err;
+      }
+    }
+
+    async function cloudFetchAllOrders() {
+      const now = Date.now();
+      const needFull = !__orderLastFull || (now - __orderLastFull) > ORDER_FULL_REFRESH_MS || !__orderCacheStamp;
       let rows = [];
       let lastErr = null;
       let anySuccess = false;
+      const likeQ = 'like.' + encodeURIComponent(ORDER_PREFIX + '%');
+      const sinceQ = needFull ? '' : '&updated_at=gt.' + encodeURIComponent(new Date(__orderCacheStamp - ORDER_OVERLAP_MS).toISOString());
+      const patterns = [
+        `email=${likeQ}${sinceQ}&select=*&order=updated_at.desc&limit=500`,
+        `user_email=${likeQ}${sinceQ}&select=*&order=updated_at.desc&limit=500`
+      ];
       for (const q of patterns) {
         try {
           const res = await rawRest(CLOUD_TABLE, q, 'GET');
           if (res.ok && Array.isArray(res.json)) {
             anySuccess = true;
             rows = rows.concat(res.json);
+            if (res.json.length || !needFull) break; // both columns hold the same key – ask the 2nd only if the 1st found nothing on a full pull
           } else if (!res.ok) {
             lastErr = new Error(formatCloudHttpError(res.status, res.text));
           }
@@ -1497,7 +1643,7 @@
           lastErr = e;
         }
       }
-      if (!anySuccess) {
+      if (!anySuccess && needFull) {
         try {
           const allRows = await cloudListAllRows();
           anySuccess = true;
@@ -1512,40 +1658,50 @@
           if (!rows.length && !lastErr) lastErr = e;
         }
       }
-      if (!anySuccess && !rows.length && lastErr) {
-        throw lastErr;
+      if (!anySuccess) {
+        if (lastErr) throw lastErr;
       }
-      const map = new Map();
+
+      const seenIds = new Set();
       rows.forEach(r => {
         const p = parsePayloadValue(r.payload !== null && r.payload !== undefined ? r.payload : r.records);
+        if (r.updated_at) {
+          const ts = Date.parse(r.updated_at);
+          if (ts && ts > __orderCacheStamp) __orderCacheStamp = ts;
+        }
         if (p && typeof p === 'object' && p.id) {
-          if (p.customerEmail) p.customerEmail = String(p.customerEmail).trim().toLowerCase();
-          if (p.providerEmail) p.providerEmail = String(p.providerEmail).trim().toLowerCase();
-          const prev = map.get(p.id);
+          __normOrderEmails(p);
+          seenIds.add(p.id);
+          const prev = __orderCache.get(p.id);
           if (!prev || Number(p.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
-            map.set(p.id, Object.assign({}, prev || {}, p));
+            __orderCache.set(p.id, Object.assign({}, p));   // newer row REPLACES (no stale-field resurrection)
           }
         }
       });
+      if (needFull && anySuccess) {
+        // full pull: anything not returned has been deleted in the cloud
+        Array.from(__orderCache.keys()).forEach(id => { if (!seenIds.has(id)) __orderCache.delete(id); });
+        __orderLastFull = now;
+      }
+
+      const out = new Map(__orderCache);
       const pending = loadPendingWrites();
       Object.keys(pending).forEach(k => {
-        if (k.startsWith(ORDER_PREFIX) && pending[k] && pending[k].payload && pending[k].payload.id) {
-          const lp = pending[k].payload;
-          const prev = map.get(lp.id);
-          if (!prev || Number(lp.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
-            map.set(lp.id, Object.assign({}, prev || {}, lp));
-          }
+        if (!k.startsWith(ORDER_PREFIX) || !pending[k]) return;
+        const id = k.slice(ORDER_PREFIX.length);
+        if (pending[k].patch && out.has(id)) {
+          out.set(id, Object.assign({}, out.get(id), pending[k].patch));       // optimistic offline view
+        } else if (pending[k].payload && pending[k].payload.id && !out.has(pending[k].payload.id)) {
+          out.set(pending[k].payload.id, Object.assign({}, pending[k].payload)); // order created offline
         }
       });
-      return Array.from(map.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      return Array.from(out.values()).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
     }
 
+    // Safe replacement for the old "overwrite the whole row" helper: only ever creates.
     async function cloudSaveSingleOrder(orderObj) {
       if (!orderObj || !orderObj.id) return;
-      if (orderObj.customerEmail) orderObj.customerEmail = String(orderObj.customerEmail).trim().toLowerCase();
-      if (orderObj.providerEmail) orderObj.providerEmail = String(orderObj.providerEmail).trim().toLowerCase();
-      orderObj.updatedAt = Date.now();
-      await cloudUpsertRow(ORDER_PREFIX + orderObj.id, orderObj);
+      await cloudCreateOrderIfAbsent(orderObj);
     }
 
     // Automatic 24-hour retention cleanup for delivered orders in database & local history
@@ -1679,7 +1835,18 @@
     } catch (_) {}
 
     function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return; } catch (_) {}
+      // Quota exceeded (base64 catalog pictures / cached rows): keep session + settings alive with a slim copy.
+      try {
+        const slim = Object.assign({}, state, {
+          dbRows: [],
+          catalog: (state.catalog || []).map(s => Object.assign({}, s, {
+            image: undefined,
+            items: (s.items || []).map(i => Object.assign({}, i, { image: undefined }))
+          }))
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      } catch (_) {}
     }
 
     function showToast(msg) {
@@ -1775,6 +1942,7 @@
     async function refreshPlatformData(silent = true) {
       if (__syncInFlight) {
         __syncQueued = true;
+        if (!silent) __syncQueuedLoud = true;
         return;
       }
       __syncInFlight = true;
@@ -1785,8 +1953,10 @@
         __syncInFlight = false;
         __lowDataSyncInFlight = false;
         if (__syncQueued) {
+          const loud = __syncQueuedLoud;
           __syncQueued = false;
-          refreshPlatformData(true).catch(() => {});
+          __syncQueuedLoud = false;
+          refreshPlatformData(!loud).catch(() => {});
         }
       }
     }
@@ -1798,10 +1968,10 @@
       try {
         const [allOrders, catalogPayload, chatDirect, withdrawDirect, controlDirect] = await Promise.all([
           cloudFetchAllOrders(),
-          cloudGetRow(CATALOG_FEED_KEY).catch(() => null),
+          cloudGetRowIfChanged(CATALOG_FEED_KEY).then(r => (r && r.payload) || null).catch(() => null),
           rawRest(CLOUD_TABLE, `email=like.${encodeURIComponent('ergaa_chat:%')}&select=*&order=updated_at.desc&limit=200`, 'GET').then(r => (r && r.ok && Array.isArray(r.json)) ? r.json : []).catch(() => []),
           rawRest(CLOUD_TABLE, `email=like.${encodeURIComponent('ergaa_withdraw:%')}&select=*&order=updated_at.desc&limit=200`, 'GET').then(r => (r && r.ok && Array.isArray(r.json)) ? r.json : []).catch(() => []),
-          rawRest(CLOUD_TABLE, `email=in.(${encodeURIComponent('ergaa_system_control')},${encodeURIComponent('ergaa_suspended_accounts')})&select=*`, 'GET').then(r => (r && r.ok && Array.isArray(r.json)) ? r.json : []).catch(() => [])
+          rawRest(CLOUD_TABLE, `email=in.(${encodeURIComponent('ergaa_system_shutdown_state')},${encodeURIComponent('ergaa_suspended_accounts')},${encodeURIComponent('ergaa_announcement_feed')},${encodeURIComponent('ergaa_support_presence')})&select=*`, 'GET').then(r => (r && r.ok && Array.isArray(r.json)) ? r.json : []).catch(() => [])
         ]);
         const mergedDbMap = new Map();
         (Array.isArray(state.dbRows) ? state.dbRows : []).forEach(r => {
@@ -1886,39 +2056,34 @@
       const chip = document.getElementById('cloudSyncChip');
       if (chip) chip.classList.add('spinning');
       try {
-        let target = state.orders.find(o => o && o.id === orderId);
-        const remote = await cloudGetRow(ORDER_PREFIX + orderId).catch(() => null);
-        if (remote && typeof remote === 'object') {
-          target = Object.assign({}, target || {}, remote);
+        // Atomic read-modify-write against the live cloud row (never clobbers rider/customer edits)
+        let result = await cloudPatchOrder(orderId, (o) => { updaterFn(o); });
+        if (result && result.reason === 'not_found') {
+          // Row missing in cloud (e.g. first publish from local copy) – recreate from local, then apply the change
+          const local = state.orders.find(o => o && o.id === orderId);
+          if (!local) { showToast('Order not found'); return; }
+          const copy = Object.assign({}, local);
+          updaterFn(copy);
+          copy.updatedAt = Date.now();
+          await cloudCreateOrderIfAbsent(copy);
+          result = { ok: true, order: copy };
         }
-        if (!target) return;
-
-        updaterFn(target);
-        target.updatedAt = Date.now();
-
+        if (!result || !result.ok) {
+          showToast(result && result.reason === 'conflict' ? 'Order was changed by someone else – tap Sync Now and retry' : 'Could not update order');
+          return;
+        }
+        const target = result.order;
         const idx = state.orders.findIndex(o => o && o.id === orderId);
-        if (idx !== -1) state.orders[idx] = target;
-        else state.orders.unshift(target);
-
+        if (idx !== -1) state.orders[idx] = target; else state.orders.unshift(target);
         saveLocal();
         renderKpis();
         renderAdminOrders();
-
-        await cloudSaveSingleOrder(target);
         lastSyncError = '';
-        if (chip) {
-          chip.classList.remove('offline', 'spinning');
-          chip.classList.add('synced');
-          chip.title = 'Synced with server';
-        }
+        if (chip) { chip.classList.remove('offline', 'spinning'); chip.classList.add('synced'); chip.title = 'Synced with server'; }
         showToast(toastMsg || 'Order updated & synced');
       } catch (err) {
         lastSyncError = (err && err.message) ? err.message : 'Order sync failed';
-        if (chip) {
-          chip.classList.remove('synced', 'spinning');
-          chip.classList.add('offline');
-          chip.title = 'Sync failed: ' + lastSyncError;
-        }
+        if (chip) { chip.classList.remove('synced', 'spinning'); chip.classList.add('offline'); chip.title = 'Sync failed: ' + lastSyncError; }
         showToast('Sync error: ' + lastSyncError);
       } finally {
         __lowDataSyncInFlight = false;
@@ -2249,7 +2414,7 @@
         const [shRow, suspRow, allRows] = await Promise.all([
           cloudGetRow(SHUTDOWN_STATE_KEY).catch(() => null),
           cloudGetRow(SUSPENDED_ACCOUNTS_KEY).catch(() => null),
-          (Array.isArray(prefetchedRows) ? Promise.resolve(prefetchedRows) : cloudListAllRows().catch(() => []))
+          (Array.isArray(prefetchedRows) ? Promise.resolve(prefetchedRows) : Promise.resolve(Array.isArray(state.dbRows) ? state.dbRows : []))
         ]);
         if (shRow && typeof shRow === 'object') {
           window.__systemControlState = Object.assign({ active: false, reason: '', updatedAt: 0 }, shRow);
@@ -2967,9 +3132,6 @@
           setAccountSuspension(em, true, reason);
         });
       }
-      document.querySelectorAll('.nav-btn[data-tab="control"]').forEach(nb => {
-        nb.addEventListener('click', () => loadControlCenterData());
-      });
       setInterval(() => {
         if (state.admin && document.visibilityState === 'visible') {
           loadControlCenterData();
@@ -3422,25 +3584,17 @@
       refreshActiveAdminTabView(targetTab);
     }
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        switchTab(btn.dataset.tab);
-      });
-    });
-    document.addEventListener('click', (e) => {
+    let __lastNavTap = 0;
+    function handleNavTap(e) {
       const btn = e.target && e.target.closest ? e.target.closest('.bottom-nav .nav-btn') : null;
-      if (btn && btn.dataset && btn.dataset.tab) {
-        switchTab(btn.dataset.tab);
-      }
-    });
-    document.addEventListener('touchend', (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest('.bottom-nav .nav-btn') : null;
-      if (btn && btn.dataset && btn.dataset.tab) {
-        e.preventDefault();
-        switchTab(btn.dataset.tab);
-      }
-    }, { passive: false });
+      if (!btn || !btn.dataset || !btn.dataset.tab) return;
+      const now = Date.now();
+      if (e.type === 'click' && now - __lastNavTap < 450) return; // touchend already handled this tap
+      if (e.type === 'touchend') { __lastNavTap = now; e.preventDefault(); }
+      switchTab(btn.dataset.tab);
+    }
+    document.addEventListener('click', handleNavTap);
+    document.addEventListener('touchend', handleNavTap, { passive: false });
 
     document.querySelectorAll('#orderFilterStrip .chip-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3461,26 +3615,22 @@
       document.getElementById('adminProfileName').textContent = state.admin.name || 'Owner';
       document.getElementById('adminProfileEmail').textContent = state.admin.email || '';
 
-      applySettingsUI();
-      renderKpis();
-      renderAdminOrders();
-      renderCatalogAdmin();
-      renderDbRows();
-        renderAdminChatThreads();
-        populateAdminPaymentAccountInputs();
+      const safe = (fn) => { try { fn(); } catch (err) { console.error('[admin render]', err); } };
+      safe(applySettingsUI);
+      safe(renderKpis);
+      safe(renderAdminOrders);
+      safe(renderCatalogAdmin);
+      safe(renderDbRows);
+      safe(renderAdminChatThreads);
+      safe(populateAdminPaymentAccountInputs);
 
       if (state.settings.pinCode) {
         document.getElementById('pinLockOverlay').classList.add('open');
       }
-      broadcastAgentPresence();
-      refreshPlatformData(true);
+      safe(() => { broadcastAgentPresence(); });
+      refreshPlatformData(true).catch(() => {});
     }
 
-    setInterval(() => { if ((state.admin || state.user) && document.visibilityState === 'visible' && navigator.onLine !== false) { refreshPlatformData(true); } }, 12000);
-
-    if (state.admin && state.admin.email) {
-      enterAdminConsole();
-    }
   
     // Tap the sync chip to retry immediately and display exact reason if Offline Mode persists
     (function () {
@@ -3513,7 +3663,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v64')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v65')) {
             reg.update().catch(() => {});
           }
         });
@@ -4195,6 +4345,19 @@
 
     const refreshChatsBtnEl = document.getElementById('refreshChatsBtn');
     if (refreshChatsBtnEl) refreshChatsBtnEl.addEventListener('click', () => refreshPlatformData(true));
+
+    // =========================================================================
+    // BOOT — runs LAST so every const/let above is initialised (fixes the
+    // "Cannot access 'adminAgentIsLive' before initialization" crash that
+    // silently killed every handler declared after enterAdminConsole()).
+    // =========================================================================
+    (function bootAdminApp() {
+      try {
+        if (state.admin && state.admin.email) enterAdminConsole();
+      } catch (err) {
+        console.error('[admin boot]', err);
+      }
+    })();
 
   </script>
 

@@ -1,4 +1,7 @@
 {
+  "v65": [
+    "Fixed the dead buttons: a start-up crash ('adminAgentIsLive before initialization') stopped every handler after it from loading. Boot now runs last and each screen renders safely. Order actions (Approve Rider, Confirm Delivered, Flag Dispute, Verify Payment, Override Status) now use conflict-safe updates so they never overwrite rider or customer changes. Faster sync: incremental order polling, catalog downloaded only when changed, control-center reuses cached rows, quota-safe local save, single de-duplicated tab handler."
+  ],
   "v64": [
     "Fixed mobile/APK touch hit-testing on the bottom navigation bar and screen overlays by removing fixed-bar backdrop-filter GPU lock, adding direct touchend tab switching, and keeping all 6 Admin tabs on one single row."
   ],

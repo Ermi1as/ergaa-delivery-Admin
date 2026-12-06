@@ -710,6 +710,14 @@
     }
     .liquid-alert-ok:active { transform: scale(0.98); }
 
+  
+    /* ---------- Responsive Touch & Button Tap Fix for Android APK / WebView ---------- */
+    button, .nav-btn, .settings-row, .chip-btn, .update-refresh-pill, .play-update-btn-primary, .play-update-btn-secondary, .play-update-close {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
   </style>
     <style>
       html.has-session #authScreen { display: none !important; }
@@ -1108,7 +1116,7 @@
             </div>
             <div class="update-row-actions">
               <button type="button" class="update-refresh-pill" id="forceRefreshAppBtn" title="Refresh & Reload App">↻ Refresh</button>
-              <span class="settings-right"><span id="appVersionLabel">v60</span> ›</span>
+              <span class="settings-right"><span id="appVersionLabel">v61</span> ›</span>
             </div>
           </div>
         </div>
@@ -1173,7 +1181,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    var APP_BUILD = 'v60';
+    var APP_BUILD = 'v61';
 
 
 
@@ -3405,7 +3413,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v60')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v61')) {
             reg.update().catch(() => {});
           }
         });
@@ -3497,13 +3505,39 @@
         localStorage.setItem('ergaa_just_updated_admin', JSON.stringify({ from: APP_BUILD, to: newVersion || APP_BUILD, t: Date.now() }));
       } catch (_) {}
 
-      if (isBundledApkOrigin()) {
-        // Inside an offline-bundled APK, open the live hosted build (or custom APK download URL if published) so the user immediately gets the updated app
-        const dest = remoteApkUrl || (REMOTE_INDEX_URL + '?_u=' + Date.now());
+      if (remoteApkUrl) {
         try {
-          location.replace(dest);
+          const a = document.createElement('a');
+          a.href = remoteApkUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
         } catch (_) {
-          window.open(dest, '_self');
+          window.open(remoteApkUrl, '_blank');
+        }
+        return;
+      }
+
+      if (isBundledApkOrigin()) {
+        // Inside a bundled APK (file:// or localhost), fetch the latest live HTML from GitHub Pages and hot-replace without breaking WebView origin
+        try {
+          const res = await fetch(REMOTE_INDEX_URL + '?_u=' + Date.now(), { cache: 'no-store' });
+          if (res && res.ok) {
+            const freshHtml = await res.text();
+            if (freshHtml && freshHtml.includes('<!DOCTYPE html>')) {
+              document.open();
+              document.write(freshHtml);
+              document.close();
+              return;
+            }
+          }
+        } catch (_) {}
+        try {
+          location.href = REMOTE_INDEX_URL + '?_u=' + Date.now();
+        } catch (_) {
+          showToast('Could not reach update server. Check your internet.');
         }
         return;
       }
@@ -3567,11 +3601,18 @@
         };
       }
       if (updateBtn) {
+        updateBtn.disabled = false;
+        updateBtn.textContent = 'Update';
         updateBtn.onclick = async () => {
           updateBtn.disabled = true;
           updateBtn.textContent = 'Updating...';
-          closeSheet();
-          await hardRefreshApp(__pendingRemoteVersion, __pendingRemoteApkUrl);
+          try {
+            closeSheet();
+            await hardRefreshApp(__pendingRemoteVersion, __pendingRemoteApkUrl);
+          } finally {
+            updateBtn.disabled = false;
+            updateBtn.textContent = 'Update';
+          }
         };
       }
     }

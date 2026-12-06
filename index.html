@@ -1108,7 +1108,7 @@
             </div>
             <div class="update-row-actions">
               <button type="button" class="update-refresh-pill" id="forceRefreshAppBtn" title="Refresh & Reload App">↻ Refresh</button>
-              <span class="settings-right"><span id="appVersionLabel">v59</span> ›</span>
+              <span class="settings-right"><span id="appVersionLabel">v60</span> ›</span>
             </div>
           </div>
         </div>
@@ -1173,7 +1173,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    var APP_BUILD = 'v59';
+    var APP_BUILD = 'v60';
 
 
 
@@ -3405,7 +3405,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         regs.forEach(reg => {
-          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v59')) {
+          if (reg.active && reg.active.scriptURL && !reg.active.scriptURL.includes('v60')) {
             reg.update().catch(() => {});
           }
         });
@@ -3437,11 +3437,31 @@
       ov.onclick = (e) => { if (e.target === ov) closeFn(); };
     }
 
+    const REMOTE_SW_URL = 'https://ermi1as.github.io/ergaa-delivery-Admin/sw.js';
+    const REMOTE_CHANGELOG_URL = 'https://ermi1as.github.io/ergaa-delivery-Admin/changelog.json';
+    const REMOTE_INDEX_URL = 'https://ermi1as.github.io/ergaa-delivery-Admin/index.html';
+    const APP_RELEASE_KEY = 'ergaa_app_release:ergaa-delivery-Admin';
+
+    async function fetchBestChangelog() {
+      const urls = ['./changelog.json?_u=' + Date.now(), REMOTE_CHANGELOG_URL + '?_u=' + Date.now()];
+      let merged = {};
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: 'no-store' });
+          if (res && res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object') {
+              merged = Object.assign({}, merged, data);
+            }
+          }
+        } catch (_) {}
+      }
+      return merged;
+    }
+
     async function loadChangeNotes(fromBuild, toBuild) {
       try {
-        const res = await fetch('./changelog.json?_u=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return '';
-        const log = await res.json();
+        const log = await fetchBestChangelog();
         const keys = Object.keys(log || {}).sort((a, b) => buildNum(b) - buildNum(a));
         const newer = keys.filter(k => buildNum(k) > buildNum(fromBuild) && buildNum(k) <= buildNum(toBuild));
         const targetKeys = newer.length ? newer : (keys.length ? [keys[0]] : []);
@@ -3465,8 +3485,29 @@
       }, 550);
     })();
 
-    async function hardRefreshApp(newVersion) {
-      showToast('Refreshing & updating...');
+    function isBundledApkOrigin() {
+      const proto = String(location.protocol || '');
+      const host = String(location.hostname || '');
+      return proto === 'file:' || host === 'localhost' || host === '127.0.0.1' || !host.includes('github.io');
+    }
+
+    async function hardRefreshApp(newVersion, remoteApkUrl = '') {
+      showToast('Updating to ' + (newVersion || APP_BUILD) + '...');
+      try {
+        localStorage.setItem('ergaa_just_updated_admin', JSON.stringify({ from: APP_BUILD, to: newVersion || APP_BUILD, t: Date.now() }));
+      } catch (_) {}
+
+      if (isBundledApkOrigin()) {
+        // Inside an offline-bundled APK, open the live hosted build (or custom APK download URL if published) so the user immediately gets the updated app
+        const dest = remoteApkUrl || (REMOTE_INDEX_URL + '?_u=' + Date.now());
+        try {
+          location.replace(dest);
+        } catch (_) {
+          window.open(dest, '_self');
+        }
+        return;
+      }
+
       try {
         const probe = await fetch('./index.html?_u=' + Date.now(), { cache: 'no-store' });
         if (!probe.ok) throw new Error('server');
@@ -3474,9 +3515,6 @@
         showToast('Could not reach the server. Check your internet.');
         return;
       }
-      try {
-        localStorage.setItem('ergaa_just_updated_admin', JSON.stringify({ from: APP_BUILD, to: newVersion || APP_BUILD, t: Date.now() }));
-      } catch (_) {}
       try {
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -3489,12 +3527,12 @@
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (_) {}
-      // Reload clean URL without hash so the app opens straight back on Home while staying signed in
       location.replace(location.pathname + '?_u=' + Date.now());
     }
 
     let __pendingRemoteVersion = '';
-    function openPlayUpdateSheet(remoteVer, notesText) {
+    let __pendingRemoteApkUrl = '';
+    function openPlayUpdateSheet(remoteVer, notesText, apkDownloadUrl = '') {
       const bd = document.getElementById('playUpdateBackdrop');
       const meta = document.getElementById('playUpdateVersionMeta');
       const dateLbl = document.getElementById('playUpdateDateLabel');
@@ -3507,6 +3545,7 @@
       if (!bd) return;
 
       __pendingRemoteVersion = remoteVer || APP_BUILD;
+      __pendingRemoteApkUrl = apkDownloadUrl || '';
       if (meta) meta.textContent = 'Platform Admin & Dispatch • ' + APP_BUILD + ' → ' + __pendingRemoteVersion;
       if (dateLbl) dateLbl.textContent = 'Version ' + __pendingRemoteVersion + ' • Tap to view changes';
       if (bodyEl) {
@@ -3532,9 +3571,38 @@
           updateBtn.disabled = true;
           updateBtn.textContent = 'Updating...';
           closeSheet();
-          await hardRefreshApp(__pendingRemoteVersion);
+          await hardRefreshApp(__pendingRemoteVersion, __pendingRemoteApkUrl);
         };
       }
+    }
+
+    async function detectLatestRemoteBuild() {
+      let bestVer = '';
+      let apkUrl = '';
+      const candidates = ['./sw.js?_u=' + Date.now(), REMOTE_SW_URL + '?_u=' + Date.now()];
+      for (const u of candidates) {
+        try {
+          const res = await fetch(u, { cache: 'no-store' });
+          if (res && res.ok) {
+            const m = (await res.text()).match(/CACHE_NAME\s*=\s*'[^']*?(v\d+)'/);
+            if (m && buildNum(m[1]) > buildNum(bestVer)) {
+              bestVer = m[1];
+            }
+          }
+        } catch (_) {}
+      }
+      try {
+        if (typeof cloudGetRow === 'function') {
+          const rel = await cloudGetRow(APP_RELEASE_KEY).catch(() => null);
+          if (rel && rel.version && buildNum(rel.version) > buildNum(bestVer)) {
+            bestVer = String(rel.version);
+            if (rel.apkUrl) apkUrl = String(rel.apkUrl);
+          } else if (rel && rel.apkUrl) {
+            apkUrl = String(rel.apkUrl);
+          }
+        }
+      } catch (_) {}
+      return { version: bestVer, apkUrl };
     }
 
     let updateBusy = false;
@@ -3542,23 +3610,17 @@
       if (updateBusy) return;
       updateBusy = true;
       try {
-        let remote = null;
-        try {
-          const res = await fetch('./sw.js?_u=' + Date.now(), { cache: 'no-store' });
-          if (res && res.ok) {
-            const m = (await res.text()).match(/CACHE_NAME\s*=\s*'[^']*?(v\d+)'/);
-            remote = m ? m[1] : null;
-          }
-        } catch (_) {}
+        const info = await detectLatestRemoteBuild();
+        const remote = info.version || null;
 
         if (forceReload) {
-          await hardRefreshApp(remote || APP_BUILD);
+          await hardRefreshApp(remote || APP_BUILD, info.apkUrl);
           return;
         }
 
         if (remote && buildNum(remote) > buildNum(APP_BUILD)) {
           const notes = await loadChangeNotes(APP_BUILD, remote);
-          openPlayUpdateSheet(remote, notes);
+          openPlayUpdateSheet(remote, notes, info.apkUrl);
           return;
         }
 
@@ -3571,11 +3633,9 @@
       }
     }
 
-    // Automatically check on startup & when returning to the app; pops up the "Update available" sheet if a newer version is deployed
     setTimeout(() => {
       if (navigator.onLine !== false) checkForUpdates(false, true);
-      checkVersionAnnouncementNotification('E Delivery Admin');
-    }, 1600);
+    }, 1400);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && navigator.onLine !== false) {
         checkForUpdates(false, true);
